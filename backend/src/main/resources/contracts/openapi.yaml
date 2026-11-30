@@ -4,7 +4,7 @@ info:
   title: PeopleMind AI Public API
   version: 1.0.0
   description:
-    Contract-first REST API . Internal endpoints (/internal/v1, /internal/mcp) are NOT part of this public contract and
+    Contract-first REST API. Internal endpoints (/internal/v1, /internal/mcp) are NOT part of this public contract and
     are never routed by Nginx; see mcp-tools.json and agent-job.schema.json.
   license:
     name: MIT

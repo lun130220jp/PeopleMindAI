@@ -1,20 +1,20 @@
-# PeopleMind AI
+﻿# PeopleMind AI
 
-以 Java / Spring 與 Python 實作 RAG 及 AI Agent 的個人專案，使用虛構公司的 HR 情境練習文件檢索、工具呼叫及人工審批。
+A personal project built with Java / Spring and Python to explore retrieval-augmented generation (RAG) and AI agents through fictional HR scenarios: document retrieval, tool calling, and human approval.
 
-本專案採用 **AI-assisted development**，用於本地展示與實驗，使用合成資料。
+The project uses **AI-assisted development** and synthetic data for local demonstrations and experimentation.
 
-## 展示內容
+## Demo scenarios
 
-| 情境 | 實作重點 | 展示時要檢查 |
+| Scenario | Implementation | What to verify |
 |---|---|---|
-| Knowledge AI | 文件解析、分塊、embedding、Qdrant、BM25 / RRF、reranking、引用 | 同一問題在不同 tenant 只取得獲授權來源；沒來源時不捏造答案 |
-| HR Leave Agent | LangGraph、MCP、草稿、員工確認、主管審批、checkpoint | 模型不能批准年假；重試不重複建立業務操作 |
-| Monthly HR Report Agent | 固定報表、SQL 指標快照、受驗證的摘要、人工發布 | 數字取自業務資料；模型不能自行改數字或發布 |
+| Knowledge AI | Document parsing, chunking, embeddings, Qdrant, BM25 / RRF, reranking, and citations | Each tenant receives only authorized sources; answers without supporting sources are declined. |
+| HR Leave Agent | LangGraph, MCP, drafts, employee confirmation, manager approval, and checkpoints | The model cannot approve leave; retries do not duplicate business operations. |
+| Monthly HR Report Agent | Fixed report structure, SQL metric snapshots, validated summaries, and human publication approval | Numbers come from business data; the model cannot change metrics or publish independently. |
 
-全部示範資料為合成資料，使用 Apex / Nova 兩個虛構 tenant。CV、前僱主文件、真實員工資料及本機 credentials 不屬於公開資料集。
+The demo uses two fictional tenants, Apex and Nova. CVs, former employers' documents, real employee data, and local credentials are outside the public dataset.
 
-## 架構及取捨
+## Architecture and tradeoffs
 
 ```mermaid
 flowchart LR
@@ -27,39 +27,49 @@ flowchart LR
     N[n8n] -->|Authenticated internal API| J
 ```
 
-這張圖顯示目前主要元件及資料存取邊界，閱讀順序由 React 到 Spring，再到資料及模型。Spring 負責身份、tenant、ACL、業務規則、RAG 與模型存取；Python 負責受限制的 Agent workflow，不能直接連接 business DB 或 Qdrant。
+Spring owns authentication, tenant isolation, access control, business rules, RAG, and model access. Python runs constrained agent workflows without direct access to the business database or Qdrant. The diagram shows the main components and access boundaries; [compose.yaml](compose.yaml) defines the deployment, including the Python API / reranker service.
 
-例如員工提出請假要求，Agent 可以準備草稿，最後的確認與審批仍由 Spring API 驗證。若 delegation token 或 scope 無效，MCP 呼叫必須被拒絕。一般 Chat 的本人年假餘額查詢則在 Java 內同步完成模型選擇及工具驗證，不經 Python job 或 MCP HTTP；它與需要 checkpoint 的工作流程不同。
+For example, the leave agent can prepare a draft, but Spring APIs validate employee confirmation and manager approval. MCP calls with invalid delegation tokens or scopes must be rejected. Personal leave-balance queries in ordinary chat run synchronously in Java, including model selection and tool validation; they do not use a Python job or MCP HTTP call.
 
-Java / Python 分工增加了部署與合約維護成本，但讓業務授權集中在 Spring。LangGraph 用於有狀態及可暫停的工作流程；固定指標及年假計算使用 deterministic code。Compose 是主要展示入口，Kind / Kubernetes、observability 及 CI/CD 是延伸實作。
+Splitting Java and Python adds deployment and contract maintenance costs while keeping business authorization centralized in Spring. LangGraph supports stateful workflows that can pause and resume; fixed metrics and leave calculations use deterministic code. Docker Compose is the main demo entry point. Kind / Kubernetes, observability, and CI/CD are additional implementations.
 
-詳見[架構](docs/architecture.md)、[RAG 設計](docs/rag-design.md)、[Agent 設計](docs/agent-design.md)及[架構決策](docs/adr/)。圖表顯示主要元件及存取邊界；實際部署以 Compose 設定為準。
+See the [system architecture diagram](docs/diagrams/system-architecture.mmd), [RAG sequence](docs/diagrams/rag-sequence.mmd), [HR agent states](docs/diagrams/hr-agent-state.mmd), and [report workflow](docs/diagrams/report-workflow.mmd).
 
-## 本地啟動
+## Run locally
 
-建議 8 logical cores、16 GB RAM、30 GB 可用空間。需要 Docker Engine / Compose v2、GNU Make、bash、openssl、curl 及 Node.js 24；Windows 的 bootstrap 使用 WSL2。版本與驗證來源見[依賴版本](docs/dependency-versions.md)。首次啟動會下載模型，耗時取決於網絡及硬件。
+Recommended resources: 8 logical CPU cores, 16 GB RAM, and 30 GB of available disk space. Install Docker Engine with Compose v2, GNU Make, Bash, OpenSSL, curl, and Node.js 24. On Windows, run the Bash / Make commands in WSL2 with Docker integration enabled. The first startup downloads models, so completion time depends on your network and hardware.
+
+Run these commands from the repository root:
 
 ```bash
+# First run: generate secrets, build, start, download models, seed, and smoke-test.
 make bootstrap
+
+# Check the running services.
 make smoke
+
+# Stop services while keeping volumes.
 make down
-# 之後啟動
+
+# Start an already initialized environment.
 make up
 ```
 
-前端為 http://localhost:3000，n8n Editor 為 http://127.0.0.1:5678。Bootstrap 產生本機 secrets 及隨機 demo 密碼；登入方式見[Demo 指南](docs/demo-guide.md)。不要把 credentials 加進 README、截圖或錄影。
+The web UI is available at <http://localhost:3000> by default (configurable through `FRONTEND_PORT`). The n8n editor is available at <http://127.0.0.1:5678>.
 
-本機 Java / frontend / Ollama 開發切換見[本機開發指南](docs/local-development.md)。完整操作與進階部署見[部署指南](docs/deployment-guide.md)。
+Bootstrap generates local secrets and random demo passwords. To sign in, use a row from the locally generated `secrets/demo-credentials.txt`: enter its tenant, username, and password in the **Tenant Code**, **Username**, and **Password** fields. The n8n owner credentials are stored in the locally generated `.env` under `N8N_OWNER_EMAIL` and `N8N_OWNER_PASSWORD`. Keep credentials out of commits, screenshots, and recordings.
 
-## 測試與已知限制
+Use `make help` to list available commands. For mixed host / container development, `make dev LOCAL=backend,frontend,ollama` prepares the selected services to run on the host; start those host processes separately. See the [development mode script](scripts/dev.mjs) and [Makefile](Makefile) for options. The [backend build configuration](backend/pom.xml), [Python project configuration](agent-service/pyproject.toml), and [frontend package manifest](frontend/package.json) specify application dependencies.
 
-以下是重現命令，本次文件整理沒有重跑 runtime 測試；過往結果的環境及日期應以對應紀錄為準。
+## Tests and evaluation
+
+The commands below reproduce the regular checks. Backend tests require JDK 21 and a running Docker daemon for Testcontainers. Python tests require Python 3.12 and uv; frontend checks require Node.js 24 and npm. Contract validation also uses uv and Python 3.12. Run these commands in Bash from the repository root:
 
 ```bash
 cd backend
 ./mvnw verify
 cd ../agent-service
-uv run pytest
+uv run --frozen pytest --cov=app --cov-report=term --cov-fail-under=75
 cd ../frontend
 npm ci
 npm run typecheck
@@ -70,19 +80,21 @@ cd ..
 bash scripts/validate-contracts.sh
 ```
 
-Default 測試與真實模型評估分開。執行 live 檢查前先啟動所需服務，並閱讀[評估報告](docs/evaluation-report.md)及[Demo 指南](docs/demo-guide.md)。
+Regular tests and live model evaluations are separate. Start the required services before running live checks such as `make rag-check`, `make agent-leave-check`, or `make agent-report-check`. See the [Makefile](Makefile) for prerequisites and commands. These runtime checks were not rerun for this README update.
 
-- 歷史 M8 評估包含 100 個 synthetic cases；held-out answer correctness 為 **81.0%**，低於 **85%** 目標，release gate 未達標。這不代表所有 RAG 問答的泛化準確率。
-- 人工答案覆核仍未完成；cloud model 路徑未經 live 驗證。
-- Kind 紀錄屬單節點展示，不能證明 production HA、容量或 SLA。本機 LLM 延遲會受 CPU / RAM 影響。
-- 已知問題、歷史修正及待驗證項目見[限制](docs/known-limitations.md)。歷史證據沒有在這次整理中重新認證。
+Known limitations and historical evidence:
 
-## 技術文件
+- The recorded M8 evaluation covers 100 synthetic cases. Held-out answer correctness was **81.0%**, below the **85%** target, so that release gate failed. This result does not establish general RAG accuracy. See the [recorded results](docs/evidence/m8/evaluation-results.json) for the environment, timestamps, metrics, and gates.
+- Human answer review remains incomplete; see the [review sheet](evaluations/human-review/review-sheet.csv). The cloud-model path has not been verified with live tests.
+- The Kind setup is a single-node demonstration and does not establish production high availability, capacity, or an SLA. Local model latency depends on CPU and memory resources.
+- Historical results have not been revalidated for this documentation update.
 
-- [API / MCP / JSON Schema 合約](contracts/)與[API 指南](docs/api-guide.md)
-- [安全設計](docs/security-design.md)與[Threat model](docs/threat-model.md)
-- [測試及評估報告](docs/evaluation-report.md)
+## Technical references
+
+- [OpenAPI specification](contracts/openapi.yaml), [MCP tools](contracts/mcp-tools.json), and [JSON Schemas and examples](contracts/)
+- [RAG benchmark report](docs/evaluation/m3-rag-benchmark.md) and [benchmark results](docs/evaluation/m3-rag-benchmark-results.md)
+- [Deployment configuration](compose.yaml), [infrastructure](infrastructure/), and [CI/CD workflows](.github/workflows/)
 
 ## License
 
-專案程式以 [MIT](LICENSE) 發佈。第三方軟件沿用各自授權；n8n 使用 Sustainable Use License。
+Project code is released under the [MIT License](LICENSE). Third-party software retains its own licenses; n8n uses the Sustainable Use License.

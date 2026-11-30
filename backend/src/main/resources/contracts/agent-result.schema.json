@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://peoplemind.local/contracts/agent-result.schema.json",
   "title": "AgentResult",
-  "description": "Structured result of an HR / report agent run , posted by the Python worker to POST /internal/v1/jobs/{jobId}/complete (or /suspend for the two WAITING statuses, M5) and returned by GET /api/v1/agent-jobs/{id}. Undefined fields are rejected at every level. Spring validates this schema first and then re-checks every business number against its own services, so an invalid or altered result never reaches the business API or the user (STRUCTURED_OUTPUT_INVALID / RESULT_VALIDATION_FAILED).",
+  "description": "Structured result of an HR / report agent run, posted by the Python worker to POST /internal/v1/jobs/{jobId}/complete (or /suspend for the two WAITING statuses, M5) and returned by GET /api/v1/agent-jobs/{id}. Undefined fields are rejected at every level. Spring validates this schema first and then re-checks every business number against its own services, so an invalid or altered result never reaches the business API or the user (STRUCTURED_OUTPUT_INVALID / RESULT_VALIDATION_FAILED).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -42,7 +42,7 @@
         "WAITING_USER_CONFIRMATION",
         "WAITING_APPROVAL"
       ],
-      "description": "COMPLETED = data answers the request; CLARIFICATION_REQUIRED = data.missing lists what the user must add; UNSUPPORTED = outside the agent's scope or not available in this version; REDIRECTED = knowledge questions belong to POST /api/v1/chat ; VALIDATION_FAILED = the leave business rules (Java) reject the request, data.violations lists why (M5); WAITING_USER_CONFIRMATION = a validated draft waits for the employee's explicit confirmation (data LEAVE_DRAFT); WAITING_APPROVAL = the submitted request waits for the assigned manager (data LEAVE_STATUS, PENDING_APPROVAL). The two WAITING statuses are only accepted by POST /internal/v1/jobs/{jobId}/suspend (ADR-017) and are the only results with requiresApproval = true Report jobs (M6): WAITING_APPROVAL = the validated report version waits for the independent HR Manager approver (data REPORT_STATUS, waitFor REPORT_APPROVAL); COMPLETED = the report was published or rejected (REPORT_GENERATION) or its status was read (REPORT_STATUS)"
+      "description": "COMPLETED = data answers the request; CLARIFICATION_REQUIRED = data.missing lists what the user must add; UNSUPPORTED = outside the agent's scope or not available in this version; REDIRECTED = knowledge questions belong to POST /api/v1/chat; VALIDATION_FAILED = the leave business rules (Java) reject the request, data.violations lists why (M5); WAITING_USER_CONFIRMATION = a validated draft waits for the employee's explicit confirmation (data LEAVE_DRAFT); WAITING_APPROVAL = the submitted request waits for the assigned manager (data LEAVE_STATUS, PENDING_APPROVAL). The two WAITING statuses are only accepted by POST /internal/v1/jobs/{jobId}/suspend (ADR-017) and are the only results with requiresApproval = true Report jobs (M6): WAITING_APPROVAL = the validated report version waits for the independent HR Manager approver (data REPORT_STATUS, waitFor REPORT_APPROVAL); COMPLETED = the report was published or rejected (REPORT_GENERATION) or its status was read (REPORT_STATUS)"
     },
     "message": {
       "type": "string",

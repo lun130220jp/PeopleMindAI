@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://peoplemind.local/contracts/leave-draft.schema.json",
   "title": "LeaveDraft",
-  "description": "Validated leave application draft returned by MCP prepare_leave_draft. All day counts are computed by Java ; the LLM never supplies them.",
+  "description": "Validated leave application draft returned by MCP prepare_leave_draft. All day counts are computed by Java; the LLM never supplies them.",
   "type": "object",
   "additionalProperties": false,
   "required": [

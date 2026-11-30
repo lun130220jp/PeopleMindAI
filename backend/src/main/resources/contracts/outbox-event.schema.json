@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://peoplemind.local/contracts/outbox-event.schema.json",
   "title": "OutboxEvent",
-  "description": "Webhook body delivered by the Spring outbox worker to n8n. Contains IDs only - never personal HR data - so n8n must call back the Notification API with its own minimal credential.",
+  "description": "Webhook body delivered by the Spring outbox worker to n8n . Contains IDs only - never personal HR data - so n8n must call back the Notification API with its own minimal credential.",
   "type": "object",
   "additionalProperties": false,
   "required": [

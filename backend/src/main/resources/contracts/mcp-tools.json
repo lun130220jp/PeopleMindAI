@@ -297,7 +297,7 @@
     {
       "name": "get_department_statistics",
       "category": "READ",
-      "authorization": "Report GENERATE in the job's report scope : tenant scope HR_MANAGER (or the tenant's Report Scheduler), department scope the department's MANAGER or HR_MANAGER",
+      "authorization": "Report GENERATE in the job's report scope: tenant scope HR_MANAGER (or the tenant's Report Scheduler), department scope the department's MANAGER or HR_MANAGER",
       "requiredScope": "report:read",
       "availableFrom": "M6",
       "description": "Computes the HR monthly metrics of a period and its previous month by SQL in one consistent database snapshot and stores them as an immutable, checksummed metric snapshot bound to this job. Returns the metrics and the placeholder facts the report writer may cite. A report job only receives the scope and period of its own report.",

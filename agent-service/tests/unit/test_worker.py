@@ -318,7 +318,7 @@ async def test_checkpoints_of_a_real_run_hold_neither_token_nor_message(monkeypa
 
 
 async def test_a_reclaimed_job_resumes_from_its_checkpoint(monkeypatch):
-    """ 'Agent Worker Crash -> Lease Recovery + Checkpoint Resume'."""
+    """'Agent Worker Crash -> Lease Recovery + Checkpoint Resume'."""
     saver = InMemorySaver()
     calls = {"n": 0}
 

@@ -8,7 +8,9 @@ RUN set -e; update-ca-certificates >/dev/null; for c in /usr/local/share/ca-cert
     done
 WORKDIR /src
 COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
+# Set permissions explicitly for build contexts created on Windows as well as Linux.
+COPY --chmod=0755 mvnw ./
+COPY pom.xml ./
 COPY src/ src/
 RUN --mount=type=cache,target=/root/.m2 ./mvnw -q -B -DskipTests package \
  && java -Djarmode=tools -jar target/peoplemind-backend.jar extract --layers --launcher --destination /layers
