@@ -47,7 +47,7 @@ check "backend exposes Prometheus metrics"         bash -c "docker compose exec 
 check "backend /internal/v1 rejects no credential (401)" expect_internal 401 /internal/v1/jobs/claim
 
 # ---: login and HR through the public edge (demo passwords ./secrets/demo-credentials.txt) ---
-demo_password() { awk -F, -v t="$1" -v u="$2" '$1==t && $2==u {print $3}' secrets/demo-credentials.txt 2>/dev/null; }
+demo_password() { awk -F, -v t="$1" -v u="$2" '$1==t && $2==u {sub(/\r$/, "", $3); print $3}' secrets/demo-credentials.txt 2>/dev/null; }
 login_json() { python3 -c 'import json,sys; print(json.dumps({"tenantCode":sys.argv[1],"username":sys.argv[2],"password":sys.argv[3]}))' "$@"; }
 login_token() {
   curl -s -H 'Content-Type: application/json' --data-binary @- "$FRONT/api/v1/auth/login" <<<"$(login_json "$1" "$2" "$3")" \

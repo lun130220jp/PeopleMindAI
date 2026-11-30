@@ -9,7 +9,8 @@ load_env
 command -v python3 >/dev/null && python3 data/generator/generate.py --check
 creds=secrets/demo-credentials.txt
 [[ -f "$creds" ]] || die "$creds missing - run scripts/generate-secrets.sh"
-password="$(awk -F, '$1=="apex" && $2=="alice" {print $3}' "$creds")"
+# Windows editors may save CRLF; the carriage return is not part of the password.
+password="$(awk -F, '$1=="apex" && $2=="alice" {sub(/\r$/, "", $3); print $3}' "$creds")"
 [[ -n "$password" ]] || die "alice not found in $creds"
 # PM_FRONT_URL: the Kind demo publishes the edge on 127.0.0.1:3080 (scripts/k8s-demo.sh)
 FRONT="${PM_FRONT_URL:-http://127.0.0.1:${FRONTEND_PORT:-3000}}"
@@ -29,7 +30,7 @@ PY
 declare -A manager=([apex]=helen [nova]=amy)
 for pair in $expected; do
   tenant="${pair%%:*}"; want="${pair##*:}"; user="${manager[$tenant]}"
-  pw="$(awk -F, -v t="$tenant" -v u="$user" '$1==t && $2==u {print $3}' "$creds")"
+  pw="$(awk -F, -v t="$tenant" -v u="$user" '$1==t && $2==u {sub(/\r$/, "", $3); print $3}' "$creds")"
   lbody="$(python3 -c 'import json,sys; print(json.dumps({"tenantCode":sys.argv[1],"username":sys.argv[2],"password":sys.argv[3]}))' "$tenant" "$user" "$pw")"
   token="$(curl -s -H 'Content-Type: application/json' --data-binary @- "$FRONT/api/v1/auth/login" <<<"$lbody" \
     | python3 -c 'import json,sys; print(json.load(sys.stdin).get("accessToken",""))')"
