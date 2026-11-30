@@ -8,8 +8,9 @@ WORKDIR /app
 # No bytecode pre-compilation: keeps the image ~15% smaller (the reference disk budget is tight).
 ENV UV_NO_CACHE=1 UV_PYTHON_DOWNLOADS=never UV_PROJECT_ENVIRONMENT=/app/.venv
 COPY pyproject.toml uv.lock ./
+# Use Astral's Docker Hub image to avoid a separate GHCR connection during bootstrap.
 # uv and the optional extra proxy CAs are bind-mounted for this step only, so neither ends up in any image layer.
-RUN --mount=from=ghcr.io/astral-sh/uv:0.13.4,source=/uv,target=/bin/uv \
+RUN --mount=from=docker.io/astral/uv:0.13.4,source=/uv,target=/bin/uv \
     --mount=type=bind,from=certs,target=/tmp/extra-certs \
     set -e; \
     cat /etc/ssl/certs/ca-certificates.crt /tmp/extra-certs/*.crt > /tmp/build-ca.pem 2>/dev/null \

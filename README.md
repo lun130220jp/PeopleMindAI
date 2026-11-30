@@ -6,11 +6,11 @@ The project uses **AI-assisted development** and synthetic data for local demons
 
 ## Demo scenarios
 
-| Scenario | Implementation | What to verify |
-|---|---|---|
-| Knowledge AI | Document parsing, chunking, embeddings, Qdrant, BM25 / RRF, reranking, and citations | Each tenant receives only authorized sources; answers without supporting sources are declined. |
-| HR Leave Agent | LangGraph, MCP, drafts, employee confirmation, manager approval, and checkpoints | The model cannot approve leave; retries do not duplicate business operations. |
-| Monthly HR Report Agent | Fixed report structure, SQL metric snapshots, validated summaries, and human publication approval | Numbers come from business data; the model cannot change metrics or publish independently. |
+| Scenario                | Implementation                                                                                    | What to verify                                                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Knowledge AI            | Document parsing, chunking, embeddings, Qdrant, BM25 / RRF, reranking, and citations              | Each tenant receives only authorized sources; answers without supporting sources are declined. |
+| HR Leave Agent          | LangGraph, MCP, drafts, employee confirmation, manager approval, and checkpoints                  | The model cannot approve leave; retries do not duplicate business operations.                  |
+| Monthly HR Report Agent | Fixed report structure, SQL metric snapshots, validated summaries, and human publication approval | Numbers come from business data; the model cannot change metrics or publish independently.     |
 
 The demo uses two fictional tenants, Apex and Nova. CVs, former employers' documents, real employee data, and local credentials are outside the public dataset.
 
@@ -33,8 +33,6 @@ For example, the leave agent can prepare a draft, but Spring APIs validate emplo
 
 Splitting Java and Python adds deployment and contract maintenance costs while keeping business authorization centralized in Spring. LangGraph supports stateful workflows that can pause and resume; fixed metrics and leave calculations use deterministic code. Docker Compose is the main demo entry point. Kind / Kubernetes, observability, and CI/CD are additional implementations.
 
-See the [system architecture diagram](docs/diagrams/system-architecture.mmd), [RAG sequence](docs/diagrams/rag-sequence.mmd), [HR agent states](docs/diagrams/hr-agent-state.mmd), and [report workflow](docs/diagrams/report-workflow.mmd).
-
 ## Run locally
 
 Recommended resources: 8 logical CPU cores, 16 GB RAM, and 30 GB of available disk space. Install Docker Engine with Compose v2, GNU Make, Bash, OpenSSL, curl, and Node.js 24. On Windows, run the Bash / Make commands in WSL2 with Docker integration enabled. The first startup downloads models, so completion time depends on your network and hardware.
@@ -56,6 +54,8 @@ make up
 ```
 
 The web UI is available at <http://localhost:3000> by default (configurable through `FRONTEND_PORT`). The n8n editor is available at <http://127.0.0.1:5678>.
+
+If bootstrap fails while fetching an image with `TLS handshake timeout`, Docker could not complete a secure connection to the registry. The agent build uses Astral's official Docker Hub image, `docker.io/astral/uv:0.13.4`, to avoid requiring GHCR access. If your log still mentions `ghcr.io/astral-sh/uv`, use the updated [agent Dockerfile](agent-service/Dockerfile), then rerun `make bootstrap`; existing generated secrets are preserved. If Docker Hub also times out, check Docker Desktop's proxy / VPN connectivity and retry the image pull with `docker pull docker.io/astral/uv:0.13.4`.
 
 Bootstrap generates local secrets and random demo passwords. To sign in, use a row from the locally generated `secrets/demo-credentials.txt`: enter its tenant, username, and password in the **Tenant Code**, **Username**, and **Password** fields. The n8n owner credentials are stored in the locally generated `.env` under `N8N_OWNER_EMAIL` and `N8N_OWNER_PASSWORD`. Keep credentials out of commits, screenshots, and recordings.
 
@@ -88,12 +88,6 @@ Known limitations and historical evidence:
 - Human answer review remains incomplete; see the [review sheet](evaluations/human-review/review-sheet.csv). The cloud-model path has not been verified with live tests.
 - The Kind setup is a single-node demonstration and does not establish production high availability, capacity, or an SLA. Local model latency depends on CPU and memory resources.
 - Historical results have not been revalidated for this documentation update.
-
-## Technical references
-
-- [OpenAPI specification](contracts/openapi.yaml), [MCP tools](contracts/mcp-tools.json), and [JSON Schemas and examples](contracts/)
-- [RAG benchmark report](docs/evaluation/m3-rag-benchmark.md) and [benchmark results](docs/evaluation/m3-rag-benchmark-results.md)
-- [Deployment configuration](compose.yaml), [infrastructure](infrastructure/), and [CI/CD workflows](.github/workflows/)
 
 ## License
 
