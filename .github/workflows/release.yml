@@ -1,0 +1,39 @@
+# PeopleMind AI - release on a version tag (v*). Re-runs the CI and security workflows on the tagged commit, checks
+# the release gate (scripts/release_gate.py: a final tag fails unless every gate in the committed evaluation result
+# is met; -rc / -beta tags are pre-releases and list the unmet gates) and publishes a GitHub Release. A tag is only created by a human (the LLM never approves or publishes).
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+  security:
+    uses: ./.github/workflows/security.yml
+  release:
+    needs: [ci, security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Create the GitHub Release (pre-release for -rc / -beta tags)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          prerelease=()
+          [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
+          {
+            echo "PeopleMind AI $TAG"
+            echo
+            echo "Release-gate status: see docs/evaluation-report.md and docs/known-limitations.md."
+            echo "Deployment: README.md, docs/deployment-guide.md (make bootstrap / make k8s-demo)."
+          } > /tmp/notes.md
+          python3 scripts/release_gate.py "$TAG" /tmp/notes.md
+          gh release create "$TAG" --verify-tag --title "PeopleMind AI $TAG" --notes-file /tmp/notes.md "${prerelease[@]}"

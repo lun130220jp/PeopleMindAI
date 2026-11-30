@@ -1,0 +1,7 @@
+# Used by scripts/dev.mjs in every managed mode, including `make up`.
+# The initial named-volume contents are copied and checked before this bind is used.
+services:
+  backend:
+    user: "${PM_RUNTIME_UID:-1000}:${PM_RUNTIME_GID:-1000}"
+    volumes:
+      - ./storage:/var/lib/peoplemind/documents

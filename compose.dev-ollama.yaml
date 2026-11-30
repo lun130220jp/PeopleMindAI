@@ -1,0 +1,14 @@
+# Native host Ollama uses the PC's GPU; no Ollama container runs in this mode.
+# Loaded before compose.dev-backend.yaml so the IDE relay still receives no application secrets.
+services:
+  ollama:
+    profiles: [docker-ollama]
+  backend:
+    depends_on: !override
+      postgres: { condition: service_healthy }
+      backend-migrate: { condition: service_completed_successfully }
+      qdrant: { condition: service_healthy }
+    environment:
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

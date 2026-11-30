@@ -1,0 +1,43 @@
+# PeopleMind AI - secret scanning and supply-chain policy (no secrets in Git, no `latest`, pinned
+# versions). gitleaks scans the full Git history; reviewed false positives (synthetic test fixtures) are pinned
+# one by one in .gitleaksignore (commit:file:rule:line), so any new finding fails the build.
+name: security
+on:
+  pull_request:
+  push:
+    branches: [main, computer-work]
+  schedule:
+    - cron: "17 2 * * 1" # weekly, Monday 02:17 UTC
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+env:
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb" # linux_x64 tarball
+
+jobs:
+  secrets:
+    name: gitleaks (full history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0 }
+      - name: Install gitleaks (pinned, sha256-verified)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/gitleaks.tgz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tgz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+      - name: Scan
+        run: /tmp/gitleaks git --redact --no-banner --exit-code 1 -v .
+
+  supply-chain:
+    name: supply-chain policy (tracked secrets, image tags, action pins, lock files)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash scripts/supply-chain-check.sh

@@ -1,0 +1,148 @@
+# PeopleMind AI - live deployment checks on a clean GitHub-hosted runner:
+#   compose-bootstrap  `make bootstrap` from a fresh checkout (secrets, build, models, n8n, seed, smoke)
+#   kind               `make k8s-demo` (Kind + external Ollama, smoke incl. NetworkPolicy checks), then
+#                      `make k8s-recovery-check` (lease recovery + 10x checkpoint resume across pod deletion /
+#                      container SIGKILL)
+# Real images, real local models (qwen3:4b, qwen3-embedding:0.6b, bge-reranker on CPU) - no doubles. Each job runs
+# on its own runner, so Compose and Kind never share a machine. Triggered manually or by adding the
+# label `deployment-check` to a pull request (never on every push): a run takes about 21 min
+# wall-clock / about 33 job-minutes (two parallel jobs; run 45795409657).
+# Only users with triage/write access can add labels. On a fork PR the run executes the fork's code, but with the
+# `pull_request` event it gets a read-only token and no repository secrets (none are used here anyway).
+# Each runner generates throw-away secrets; evidence is scanned for every one of those values (and for JWT-shaped
+# tokens) before upload, nothing is uploaded unless the scan passed, and Secrets are never dumped.
+name: deployment-check
+on:
+  workflow_dispatch:
+    inputs:
+      recovery_runs:
+        description: "K3 checkpoint resume runs"
+        default: "10"
+        required: true
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+# One deployment check per PR / ref: re-adding the label cancels the older run instead of starting a parallel one
+concurrency:
+  group: deployment-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+env:
+  UV_VERSION: "0.13.4"
+
+jobs:
+  compose-bootstrap:
+    name: Compose bootstrap on a clean runner
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'deployment-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Prepare runner (free preinstalled SDKs, add swap, record capacity)
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune -af >/dev/null
+          sudo swapoff -a || true
+          sudo fallocate -l 8G /mnt/pm-swap && sudo chmod 600 /mnt/pm-swap && sudo mkswap /mnt/pm-swap >/dev/null
+          sudo swapon /mnt/pm-swap
+          mkdir -p docs/evidence/m9
+          { echo "runner: $(nproc) CPU"; free -h; df -h / /mnt; docker version --format 'docker {{.Server.Version}}'; } \
+            | tee "docs/evidence/m9/runner-capacity-${GITHUB_JOB}.txt"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "${{ env.UV_VERSION }}", enable-cache: false }
+      - name: make bootstrap
+        run: |
+          set -o pipefail
+          start=$(date +%s)
+          make bootstrap 2>&1 | tee docs/evidence/m9/compose-bootstrap.log
+          echo "bootstrap seconds: $(( $(date +%s) - start ))" | tee -a docs/evidence/m9/compose-bootstrap.log
+      - name: make smoke (second, independent run)
+        run: make smoke 2>&1 | tee docs/evidence/m9/compose-smoke.log
+      - name: Service status
+        if: always()
+        run: docker compose ps --format 'table {{.Service}}\t{{.Image}}\t{{.Status}}' | tee docs/evidence/m9/compose-ps.txt
+      - name: Scan evidence for this runner's secrets
+        id: scan
+        if: always()
+        run: python3 scripts/evidence_secret_scan.py docs/evidence/m9
+      # Upload only what the scan passed: a leak, or a scan that could not run, uploads nothing.
+      - name: Upload evidence
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          {
+            name: evidence-compose-bootstrap,
+            path: docs/evidence/m9,
+            retention-days: 30,
+          }
+
+  kind:
+    name: Kind deployment + pod recovery checkpoint demo
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'deployment-check'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Prepare runner (free preinstalled SDKs, add swap, record capacity)
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo docker image prune -af >/dev/null
+          sudo swapoff -a || true
+          sudo fallocate -l 8G /mnt/pm-swap && sudo chmod 600 /mnt/pm-swap && sudo mkswap /mnt/pm-swap >/dev/null
+          sudo swapon /mnt/pm-swap
+          mkdir -p docs/evidence/m9
+          { echo "runner: $(nproc) CPU"; free -h; df -h / /mnt; docker version --format 'docker {{.Server.Version}}'; } \
+            | tee "docs/evidence/m9/runner-capacity-${GITHUB_JOB}.txt"
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "${{ env.UV_VERSION }}", enable-cache: false }
+      - name: make k8s-demo
+        run: |
+          set -o pipefail
+          start=$(date +%s)
+          make k8s-demo 2>&1 | tee docs/evidence/m9/k8s-demo.log
+          echo "k8s-demo seconds: $(( $(date +%s) - start ))" | tee -a docs/evidence/m9/k8s-demo.log
+      - name: Cluster state
+        if: always()
+        run: |
+          export PATH="$PWD/.tools/bin:$PATH"
+          {
+            kubectl version
+            kubectl get nodes -o wide
+            kubectl -n peoplemind get pods,svc,endpointslices,pvc,networkpolicies,jobs -o wide
+            kubectl -n peoplemind get events --sort-by=.lastTimestamp | tail -60
+          } 2>&1 | tee docs/evidence/m9/k8s-state.txt
+      - name: Diagnostics (only when a step failed)
+        if: failure()
+        run: |
+          export PATH="$PWD/.tools/bin:$PATH"
+          {
+            for p in $(kubectl -n peoplemind get pods -o name); do
+              echo "=== $p"
+              kubectl -n peoplemind get "$p" -o jsonpath='{range .status.initContainerStatuses[*]}init {.name}: {.state}{"\n"}{end}{range .status.containerStatuses[*]}{.name}: ready={.ready} restarts={.restartCount} {.state}{"\n"}{end}'
+              kubectl -n peoplemind logs "$p" --all-containers --prefix --tail=40 2>&1 | tail -40
+            done
+            echo "=== kindnet"
+            kubectl -n kube-system logs ds/kindnet --tail=60 2>&1
+          } > docs/evidence/m9/k8s-diagnostics.txt 2>&1 || true
+          echo "written docs/evidence/m9/k8s-diagnostics.txt (scanned before upload)"
+      - name: make k8s-recovery-check
+        env:
+          RUNS: ${{ inputs.recovery_runs || '10' }}
+        run: |
+          set -o pipefail
+          make k8s-recovery-check ARGS="--runs ${RUNS}" 2>&1 | tee docs/evidence/m9/k8s-recovery-check.log
+      - name: Pods after the recovery check (restarts / replacements)
+        if: always()
+        run: .tools/bin/kubectl -n peoplemind get pods -o wide 2>&1 | tee docs/evidence/m9/k8s-pods-after-recovery.txt
+      - name: Scan evidence for this runner's secrets
+        id: scan
+        if: always()
+        run: python3 scripts/evidence_secret_scan.py docs/evidence/m9
+      # Upload only what the scan passed: a leak, or a scan that could not run, uploads nothing.
+      - name: Upload evidence
+        if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          { name: evidence-kind, path: docs/evidence/m9, retention-days: 30 }

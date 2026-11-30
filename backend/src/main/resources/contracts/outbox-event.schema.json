@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peoplemind.local/contracts/outbox-event.schema.json",
+  "title": "OutboxEvent",
+  "description": "Webhook body delivered by the Spring outbox worker to n8n. Contains IDs only - never personal HR data - so n8n must call back the Notification API with its own minimal credential.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "tenantId",
+    "aggregateType",
+    "aggregateId",
+    "occurredAt",
+    "schemaVersion",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Idempotency key for consumers"
+    },
+    "eventType": {
+      "enum": [
+        "LEAVE_SUBMITTED",
+        "LEAVE_APPROVED",
+        "LEAVE_REJECTED",
+        "LEAVE_CANCELLED",
+        "LEAVE_APPROVAL_EXPIRED",
+        "REPORT_WAITING_APPROVAL",
+        "REPORT_PUBLISHED",
+        "REPORT_REJECTED",
+        "REPORT_APPROVAL_EXPIRED"
+      ]
+    },
+    "tenantId": { "type": "string", "format": "uuid" },
+    "aggregateType": { "enum": ["LEAVE_REQUEST", "REPORT"] },
+    "aggregateId": { "type": "string", "format": "uuid" },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "schemaVersion": { "const": 1 },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recipientUserIds"],
+      "properties": {
+        "recipientUserIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": { "type": "string", "format": "uuid" }
+        },
+        "resourceVersion": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    }
+  }
+}

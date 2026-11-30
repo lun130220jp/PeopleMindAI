@@ -1,0 +1,99 @@
+# Python agent API (internal reranker endpoint /internal/v1/rerank), Deployment + Service. No business DB,
+# Qdrant or OpenAI credentials: only the backend URL, its service credential and its checkpoint DB.
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-service
+  labels: {app.kubernetes.io/name: agent-service, peoplemind.ai/phase: apps}
+spec:
+  selector: {app.kubernetes.io/name: agent-service}
+  ports:
+    - {name: http, port: 8000, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-service
+  labels: {app.kubernetes.io/name: agent-service, peoplemind.ai/phase: apps}
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 1}   # a second 2 GiB reranker pod does not fit the demo node
+  selector:
+    matchLabels: {app.kubernetes.io/name: agent-service}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: agent-service}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # the model is downloaded once by the reranker-model-download Job (this pod has no internet route)
+        - name: wait-for-reranker-model
+          image: peoplemind/agent-service:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: [sh, -c, "until [ -f /models/.peoplemind-reranker-ready ]; do echo waiting for the reranker model; sleep 5; done"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+      containers:
+        - name: agent-service
+          image: peoplemind/agent-service:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8000}
+          envFrom:
+            - configMapRef: {name: agent-config}
+          env:
+            - {name: HF_HOME, value: /models/hf}
+            - name: DB_HOST
+              valueFrom: {configMapKeyRef: {name: database-config, key: DB_HOST}}
+            - name: DB_PORT
+              valueFrom: {configMapKeyRef: {name: database-config, key: DB_PORT}}
+            - name: AGENT_DB_NAME
+              valueFrom: {configMapKeyRef: {name: database-config, key: AGENT_DB_NAME}}
+            - name: AGENT_DB_USER
+              valueFrom: {configMapKeyRef: {name: database-config, key: AGENT_DB_USER}}
+            - name: AGENT_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: agent-service-credentials, key: AGENT_DB_PASSWORD}}
+            - name: AGENT_SERVICE_SECRET
+              valueFrom: {secretKeyRef: {name: agent-service-credentials, key: AGENT_SERVICE_SECRET}}
+            - name: RERANKER_API_SECRET
+              valueFrom: {secretKeyRef: {name: agent-service-credentials, key: RERANKER_API_SECRET}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          startupProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {cpu: "2", memory: 2Gi}
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+      volumes:
+        - name: models
+          persistentVolumeClaim: {claimName: reranker-models}

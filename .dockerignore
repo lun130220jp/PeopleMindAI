@@ -1,0 +1,15 @@
+**/.git
+**/node_modules
+**/target
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/dist
+**/coverage
+.env
+secrets/
+private/
+*_CV.docx
+*_CV.pdf
+~$*.docx
+~$*.xlsx

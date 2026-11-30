@@ -1,0 +1,409 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peoplemind.local/contracts/report.schema.json",
+  "title": "HrMonthlyReport",
+  "description": "Report view and report content. 'metrics' are copied verbatim from the immutable, checksummed metric snapshot computed by SQL. 'summary' is the Report Writer's structured output: its text contains placeholders ({{headcount.current}}) instead of numbers and every cited metric is listed with its exact value in metricReferences, so the Report Validator can reconcile it with the snapshot. 'rendered' is the summary with the placeholders substituted by Spring from the snapshot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reportId",
+    "templateCode",
+    "period",
+    "comparisonPeriod",
+    "scope",
+    "status",
+    "version",
+    "createdAt"
+  ],
+  "properties": {
+    "reportId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "templateCode": {
+      "const": "HR_MONTHLY"
+    },
+    "period": {
+      "$ref": "#/$defs/period"
+    },
+    "comparisonPeriod": {
+      "$ref": "#/$defs/period"
+    },
+    "scope": {
+      "$ref": "#/$defs/scope"
+    },
+    "status": {
+      "enum": [
+        "QUEUED",
+        "GENERATING",
+        "VALIDATING",
+        "WAITING_APPROVAL",
+        "PUBLISHED",
+        "FAILED",
+        "REJECTED",
+        "CANCELLED"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Optimistic-lock version of the report row"
+    },
+    "origin": {
+      "enum": ["USER", "CHAT", "SCHEDULE"]
+    },
+    "jobId": {
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "failureReason": {
+      "type": ["string", "null"],
+      "maxLength": 64
+    },
+    "versionNumber": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "description": "Report version shown (latest draft, or the published version)"
+    },
+    "metricSnapshotId": {
+      "type": ["string", "null"],
+      "format": "uuid"
+    },
+    "metricSnapshotChecksum": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "contentHash": {
+      "type": ["string", "null"],
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "metrics": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/metrics"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "summary": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/summary"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rendered": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/rendered"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "approval": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/approval"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "publishedAt": {
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "pdfAvailable": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "period": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "departmentId"],
+      "properties": {
+        "type": {
+          "enum": ["TENANT", "DEPARTMENT"]
+        },
+        "departmentId": {
+          "type": ["string", "null"],
+          "format": "uuid"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        }
+      }
+    },
+    "periodMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "headcount",
+        "newJoiners",
+        "departures",
+        "netChange",
+        "leaveUsageDays"
+      ],
+      "properties": {
+        "headcount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "newJoiners": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "departures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "netChange": {
+          "type": "integer"
+        },
+        "leaveUsageDays": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "current",
+        "previous",
+        "headcountGrowth",
+        "departmentBreakdown"
+      ],
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/periodMetrics"
+        },
+        "previous": {
+          "$ref": "#/$defs/periodMetrics"
+        },
+        "headcountGrowth": {
+          "description": "(current-previous)/previous as a ratio with 4 decimals; null (shown as N/A) when previous headcount is 0",
+          "type": ["number", "null"]
+        },
+        "departmentBreakdown": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "departmentId",
+              "departmentCode",
+              "departmentName",
+              "current",
+              "previous"
+            ],
+            "properties": {
+              "departmentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "departmentCode": {
+                "type": "string",
+                "maxLength": 16
+              },
+              "departmentName": {
+                "type": "string",
+                "maxLength": 80
+              },
+              "current": {
+                "$ref": "#/$defs/periodMetrics"
+              },
+              "previous": {
+                "$ref": "#/$defs/periodMetrics"
+              }
+            }
+          }
+        }
+      }
+    },
+    "summary": {
+      "description": "Report Writer structured output (prepare_report_draft input). Text uses {{placeholder}} keys only - literal numbers are rejected.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "headline",
+        "keyFindings",
+        "risks",
+        "metricReferences",
+        "sourceRefs"
+      ],
+      "properties": {
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "keyFindings": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "risks": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          }
+        },
+        "metricReferences": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "value"],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.\\-]{1,80}$"
+              },
+              "value": {
+                "type": ["number", "null"],
+                "description": "Exact snapshot value of the placeholder (percentages in percent with 2 decimals; null for N/A)"
+              }
+            }
+          }
+        },
+        "sourceRefs": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["documentId", "documentVersionId", "chunkIndex"],
+            "properties": {
+              "documentId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "documentVersionId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "chunkIndex": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "rendered": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["headline", "keyFindings", "risks"],
+      "properties": {
+        "headline": {
+          "type": "string"
+        },
+        "keyFindings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sourceType", "sourceId"],
+      "properties": {
+        "sourceType": {
+          "enum": ["METRIC_SNAPSHOT", "DOCUMENT_VERSION", "DOCUMENT_CHUNK"]
+        },
+        "sourceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sourceVersion": {
+          "type": ["integer", "null"]
+        },
+        "title": {
+          "type": ["string", "null"],
+          "maxLength": 300
+        },
+        "documentId": {
+          "type": ["string", "null"],
+          "format": "uuid"
+        },
+        "chunkIndex": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approvalId", "status"],
+      "properties": {
+        "approvalId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "enum": ["PENDING", "APPROVED", "REJECTED", "CANCELLED", "EXPIRED"]
+        },
+        "approverDisplayName": {
+          "type": ["string", "null"],
+          "maxLength": 120
+        },
+        "decisionAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": ["string", "null"],
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}

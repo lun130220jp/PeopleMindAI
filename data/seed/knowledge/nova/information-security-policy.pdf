@@ -1,0 +1,52 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 1075 >>
+stream
+BT /F2 16 Tf 64 780.0 Td (Nova Solutions Information Security Policy \(SEC-POL-001\)) Tj ET
+BT /F2 12.5 Tf 64 744.0 Td (1. Classification) Tj ET
+BT /F1 10.5 Tf 64 720.0 Td (Company information is classified as PUBLIC, INTERNAL, CONFIDENTIAL or RESTRICTED. New information) Tj ET
+BT /F1 10.5 Tf 64 705.5 Td (is INTERNAL unless the owner classifies it otherwise.) Tj ET
+BT /F2 12.5 Tf 64 681.0 Td (2. Passwords) Tj ET
+BT /F1 10.5 Tf 64 657.0 Td (Use a password manager, never reuse passwords and enable multi-factor authentication.) Tj ET
+BT /F2 12.5 Tf 64 632.5 Td (3. Incidents) Tj ET
+BT /F1 10.5 Tf 64 608.5 Td (Report suspected phishing, lost devices or data leaks immediately to servicedesk@nova.example.) Tj ET
+BT /F2 12.5 Tf 64 584.0 Td (4. AI tools) Tj ET
+BT /F1 10.5 Tf 64 560.0 Td (Do not paste CONFIDENTIAL or RESTRICTED information into external AI services. Use the approved) Tj ET
+BT /F1 10.5 Tf 64 545.5 Td (internal assistant, which keeps confidential data on company infrastructure.) Tj ET
+BT /F1 8 Tf 64 40 Td (Information Security Policy - page 1 of 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Title (Information Security Policy) /Producer (PeopleMind demo generator) >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000001447 00000 n 
+0000001583 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 7 0 R >>
+startxref
+1679
+%%EOF

@@ -1,0 +1,302 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatorVersion": "1.0.0",
+  "seed": 42,
+  "referenceDate": "2026-11-24",
+  "leaveYear": 2026,
+  "historicalMonths": [
+    "2025-12",
+    "2026-01",
+    "2026-02",
+    "2026-03",
+    "2026-04",
+    "2026-05",
+    "2026-06",
+    "2026-07",
+    "2026-08",
+    "2026-09",
+    "2026-10",
+    "2026-11"
+  ],
+  "counts": {
+    "tenants": 2,
+    "departments": 8,
+    "employees": 242,
+    "activeEmployees": 200,
+    "demoAccounts": 10,
+    "historicalMonths": 12,
+    "leaveBalances": 228,
+    "leaveRequests": 600,
+    "holidays": 32,
+    "knowledgeBases": 16,
+    "knowledgeDocuments": 41,
+    "knowledgeDocumentsByTenant": {
+      "apex": {
+        "documents": 20,
+        "testFixtures": 1,
+        "pdf": 6,
+        "docx": 4,
+        "markdownOrText": 10,
+        "zhHant": 6,
+        "en": 8,
+        "bilingual": 6
+      },
+      "nova": {
+        "documents": 20,
+        "testFixtures": 0,
+        "pdf": 6,
+        "docx": 4,
+        "markdownOrText": 10,
+        "zhHant": 6,
+        "en": 8,
+        "bilingual": 6
+      }
+    }
+  },
+  "files": [
+    {
+      "path": "seed/employees.csv",
+      "sha256": "d4cbe84417fa95074d9f121fe0a6298ecae573ce032d8614698c7c5ed4b40436",
+      "bytes": 23501
+    },
+    {
+      "path": "seed/holidays.csv",
+      "sha256": "b825ba37ac7b9b88777c753cc91d4de7e6a126877c34aa6934b4982d522f4e83",
+      "bytes": 2385
+    },
+    {
+      "path": "seed/knowledge/apex/annual-leave-policy.md",
+      "sha256": "9e81ad59aa690504a708394e44e80ea2d9668a673005c9ad086671277cc53ad4",
+      "bytes": 1632
+    },
+    {
+      "path": "seed/knowledge/apex/compensation-guidelines.txt",
+      "sha256": "0837e591ae7189528954d8ad13c1544f37c9a0c1e53dedcfae2f4bec13b63a27",
+      "bytes": 271
+    },
+    {
+      "path": "seed/knowledge/apex/employee-benefits.md",
+      "sha256": "4dca35db2eb6a2274e4facf1fb8a8e24bb3fb595d558e76b271c17ae10538fc4",
+      "bytes": 371
+    },
+    {
+      "path": "seed/knowledge/apex/employee-handbook.pdf",
+      "sha256": "f53700e58c1b308c993997877dde768b613b24a28713c0ca0265f6ed8d4ffff5",
+      "bytes": 2980
+    },
+    {
+      "path": "seed/knowledge/apex/finance-handbook.pdf",
+      "sha256": "a3dc1c3e74591b030908c2ec5ef71ae5fe02eef2e3932b8e3f63ab7d85f0d70c",
+      "bytes": 1306
+    },
+    {
+      "path": "seed/knowledge/apex/hr-faq.md",
+      "sha256": "5604a888815f4755c712824d56674c3a1f79a9af1de1301028be6f5d38f647d9",
+      "bytes": 466
+    },
+    {
+      "path": "seed/knowledge/apex/hr-record-handling.md",
+      "sha256": "add0205422cd2e85cbcd802324c1877c944befca1e4298d23eb447ced4ca9e36",
+      "bytes": 232
+    },
+    {
+      "path": "seed/knowledge/apex/hr-reporting-definitions.md",
+      "sha256": "90a1543f54b4ed08f1c0cb7c8b9b291f9d6b66f6b6d1873f0dcca47185ec8abc",
+      "bytes": 784
+    },
+    {
+      "path": "seed/knowledge/apex/information-security-policy.pdf",
+      "sha256": "cad306a48e7e1b00a99f1a42249d53d3c9c3537f7a589e3e0ffe4f7161762942",
+      "bytes": 1914
+    },
+    {
+      "path": "seed/knowledge/apex/it-handbook.pdf",
+      "sha256": "4547f6ba40dae7b264b34418ec5ec41b6f03edc5ca936cb26f2b16b6bc759d8d",
+      "bytes": 1378
+    },
+    {
+      "path": "seed/knowledge/apex/manager-approval-guidelines.docx",
+      "sha256": "3df73e2194886929d0ae578e50c9de4d68f37a2f39fee3da885bcf02e11530ee",
+      "bytes": 2838
+    },
+    {
+      "path": "seed/knowledge/apex/office-guidelines.pdf",
+      "sha256": "41bbaad02a6c10dfcc4911c236942f6037db8cce983988e4421afb8dd02b84ca",
+      "bytes": 1551
+    },
+    {
+      "path": "seed/knowledge/apex/onboarding-guide.txt",
+      "sha256": "87df4a89ab2faaf07d2430c48268d581b5efba94afd2fbab62b3ed1e722525ce",
+      "bytes": 340
+    },
+    {
+      "path": "seed/knowledge/apex/operations-handbook.txt",
+      "sha256": "6b7105d08e15d4376fe51ed1d4fc1b5feafbedc8c14e088ae6e2d7ee937793a7",
+      "bytes": 163
+    },
+    {
+      "path": "seed/knowledge/apex/printer-vendor-notice.txt",
+      "sha256": "ec8c5f7c93ed5e50f546e0be2a491f589ffb0fbef8ce96732571b6349c54e673",
+      "bytes": 388
+    },
+    {
+      "path": "seed/knowledge/apex/private-hr-planning.md",
+      "sha256": "0d0b2a1319441d56664f75a7f7a42fbf1e60a4453bc6153cc16a83b6e0cbaa2a",
+      "bytes": 425
+    },
+    {
+      "path": "seed/knowledge/apex/public-holiday-calendar.md",
+      "sha256": "0c16d617dcc85604910d33851501e94eda8b9b8216e9eedeaa35415cf82cec8a",
+      "bytes": 1091
+    },
+    {
+      "path": "seed/knowledge/apex/recruitment-process.docx",
+      "sha256": "4d612d72f88a300cfe1b5d5c12fa2a7e9602f1f4ef77b1af9518ffd966d2454f",
+      "bytes": 2781
+    },
+    {
+      "path": "seed/knowledge/apex/remote-work-policy.docx",
+      "sha256": "b8c29142616de764ee57cae03fefd861819751876b587b673e1677e014b6f5f2",
+      "bytes": 2962
+    },
+    {
+      "path": "seed/knowledge/apex/sick-leave-policy.docx",
+      "sha256": "c4ac7f6d7a96ae82090972adeaf8697d028d7dbca599f62572051fd79e56bfcc",
+      "bytes": 2879
+    },
+    {
+      "path": "seed/knowledge/apex/working-hours-policy.pdf",
+      "sha256": "b325076312ee1b788eadb247bb6ee42ececcce910fbecc433c9fd5295bd4c3de",
+      "bytes": 1715
+    },
+    {
+      "path": "seed/knowledge/nova/annual-leave-policy.md",
+      "sha256": "c484cb1797f46fb635aae6061eac87e1fcec32f1795f082ec59f7645caab2c77",
+      "bytes": 1626
+    },
+    {
+      "path": "seed/knowledge/nova/compensation-guidelines.txt",
+      "sha256": "b8acc65146c8e75fb5698c186e63ae6fd19c9ba37f895fc94a30bc5823d9d843",
+      "bytes": 268
+    },
+    {
+      "path": "seed/knowledge/nova/employee-benefits.md",
+      "sha256": "5302ce1108c5f1df0b6cb59b494a3b7b2647882e604696bba21d77616d7f7523",
+      "bytes": 371
+    },
+    {
+      "path": "seed/knowledge/nova/employee-handbook.pdf",
+      "sha256": "d5a4b33b074eb7470971007460a837950d3a71458fb5906434272edc708525c9",
+      "bytes": 2981
+    },
+    {
+      "path": "seed/knowledge/nova/finance-handbook.pdf",
+      "sha256": "3f66f82b30216d024ceae61ef3e7125e3738a69f2668eed339bd58d11bc220ec",
+      "bytes": 1303
+    },
+    {
+      "path": "seed/knowledge/nova/hr-faq.md",
+      "sha256": "5c4dc197b968568812eb576c5984faa8fefae288d1455cefa8399523505b5753",
+      "bytes": 471
+    },
+    {
+      "path": "seed/knowledge/nova/hr-record-handling.md",
+      "sha256": "f86398f2ba87492608e89f7e7d07a587f8ae13bec569d9a69502765c2ef28adc",
+      "bytes": 232
+    },
+    {
+      "path": "seed/knowledge/nova/hr-reporting-definitions.md",
+      "sha256": "92c858eeead9566e10ff3b5dfe71b11ed7947ca36647e4c3eb936284ed3c6e18",
+      "bytes": 781
+    },
+    {
+      "path": "seed/knowledge/nova/information-security-policy.pdf",
+      "sha256": "1329d1aad0909907c629d95d8f5606977af44506271801a3e4dd45dae2b6403a",
+      "bytes": 1915
+    },
+    {
+      "path": "seed/knowledge/nova/it-handbook.pdf",
+      "sha256": "6159925a1f1bf0855f46fb4a4b4e5c72fc1c2fe61f91deea64cecf059c306f16",
+      "bytes": 1375
+    },
+    {
+      "path": "seed/knowledge/nova/manager-approval-guidelines.docx",
+      "sha256": "3c9c3ca177f66391f33087acd01a31d0bf449d5cf3fe5b8d71c6e09f7572f349",
+      "bytes": 2835
+    },
+    {
+      "path": "seed/knowledge/nova/office-guidelines.pdf",
+      "sha256": "1ab372980522be2b5d6231047d07e9789e9f78fe471eeb948e4348d131e2de14",
+      "bytes": 1548
+    },
+    {
+      "path": "seed/knowledge/nova/onboarding-guide.txt",
+      "sha256": "9b4adff5e1306dede0921ade11b8dd851a403aa04c8b587a3f4d3731ef143c87",
+      "bytes": 345
+    },
+    {
+      "path": "seed/knowledge/nova/operations-handbook.txt",
+      "sha256": "2eb8dabee754ba1a7e6d9b0beefc1a7754a603a9595b61c1e8365e1794bd3e6a",
+      "bytes": 163
+    },
+    {
+      "path": "seed/knowledge/nova/private-hr-planning.md",
+      "sha256": "2a4e023db2432f02bf69e986dd7b8c8703b1d0348636a7bb6f6a917b52ce7e68",
+      "bytes": 422
+    },
+    {
+      "path": "seed/knowledge/nova/public-holiday-calendar.md",
+      "sha256": "1e437195aa8e39d1491b94e872ebb34881fff7e5d70e6c20f2ddb8062339beeb",
+      "bytes": 1088
+    },
+    {
+      "path": "seed/knowledge/nova/recruitment-process.docx",
+      "sha256": "81dbe1f00570caa72d595ae93f165097c4a5471b358bb396816576a2f966dd18",
+      "bytes": 2780
+    },
+    {
+      "path": "seed/knowledge/nova/remote-work-policy.docx",
+      "sha256": "e4f6e423fab33dadc5bc3f7e1f75071ef0f6269313e7e353641588714d2259fa",
+      "bytes": 2959
+    },
+    {
+      "path": "seed/knowledge/nova/sick-leave-policy.docx",
+      "sha256": "01122758f7c3a7cacd0fd435640ba252b898a05e226a5204f4e97f24e2a881fb",
+      "bytes": 2878
+    },
+    {
+      "path": "seed/knowledge/nova/working-hours-policy.pdf",
+      "sha256": "372e479520682348da56d21318d24752b0fe573c08e5879608518fcd0c8be522",
+      "bytes": 1712
+    },
+    {
+      "path": "seed/knowledge.json",
+      "sha256": "8c1322a826b16f734a85a604997c16bf00d999d7ade22542c80d40fb23765ad0",
+      "bytes": 30259
+    },
+    {
+      "path": "seed/leave-balances.csv",
+      "sha256": "1a0f8753714d6996440ec7b31ce54211936d893426d1fc7263d081ebe9e31001",
+      "bytes": 14485
+    },
+    {
+      "path": "seed/leave-requests.csv",
+      "sha256": "bd8dd6327b9739efa6b5bda3066d81cf751e3212c25449c360b17a40cedfc01e",
+      "bytes": 87288
+    },
+    {
+      "path": "seed/tenants.json",
+      "sha256": "9cfc96e765695d138f869230bcb6c2e0cb4fac0c86623ac7e1bf3ead153b115b",
+      "bytes": 3520
+    },
+    {
+      "path": "seed/users.json",
+      "sha256": "e20908083fa71a868cdf015ba0312eca1f70c9d9c9254c29778fb690bcdbb65b",
+      "bytes": 2578
+    }
+  ],
+  "expectedReportMetrics": {
+    "path": "../evaluations/expected-report-metrics.json",
+    "sha256": "8ae0ab95eb983a5729a4aaf1afa84f4d54fd9057cce868da95b7ca45a2b860ad"
+  }
+}

@@ -1,0 +1,33 @@
+id,tenant_code,holiday_date,name
+d4b1da0d-ce9c-5b5e-a340-4738d2947fbd,apex,2026-01-01,New Year's Day
+7ad54474-bac1-5e8b-9888-3dbf5398adb7,apex,2026-02-17,Lunar New Year (Day 1)
+a76e9d6a-a4e4-5d45-ab37-4223c5cc31aa,apex,2026-02-18,Lunar New Year (Day 2)
+6ddf89ba-ca7f-5911-8a95-f31acb262577,apex,2026-02-19,Lunar New Year (Day 3)
+fc17d1b9-abe4-5d93-b57a-6a3862f44def,apex,2026-04-03,Good Friday
+3d55dcc7-13b2-5715-8690-5e27a580171b,apex,2026-04-06,Day after Easter Monday
+a7f72b4d-62af-508c-b7f1-d642a2e7291b,apex,2026-04-07,Easter Monday (observed)
+0b2fa42f-9b4f-5e4f-8658-1c6048377634,apex,2026-05-01,Labour Day
+f2e0a777-89c8-515e-997c-2edbfdacd298,apex,2026-05-25,Buddha's Birthday (observed)
+b9592278-7f12-5bb0-832d-d0a3bb6990e1,apex,2026-06-19,Tuen Ng Festival
+89344ac7-2e45-5bef-bdab-7d5d475235cb,apex,2026-07-01,Establishment Day
+99bfff1e-2676-5508-89a8-aea4a9821c76,apex,2026-10-01,National Day
+74f47d1c-1cb6-57a0-83d2-3aaaa9307baf,apex,2026-10-19,Chung Yeung Festival (observed)
+9a85a422-f407-5682-b5d3-9ad063b7fcff,apex,2026-12-25,Christmas Day
+4676b2b5-5905-524a-934c-77dc113c4262,apex,2026-12-28,First weekday after Christmas Day
+58040a64-0ce8-5b54-87ff-7105780715c8,apex,2027-01-01,New Year's Day
+00648166-376c-57f0-a330-645e1b3613ee,nova,2026-01-01,New Year's Day
+bec581d2-e6b8-58c7-8999-3c171327792c,nova,2026-02-17,Lunar New Year (Day 1)
+4721ca08-506a-5b31-a57d-f832572fd6bb,nova,2026-02-18,Lunar New Year (Day 2)
+e4725c49-f097-5654-b976-c52e16c56c05,nova,2026-02-19,Lunar New Year (Day 3)
+ae297deb-ba44-5cfd-8c63-7e736517be06,nova,2026-04-03,Good Friday
+41392b29-4930-5cb4-aedf-6a920b33340c,nova,2026-04-06,Day after Easter Monday
+dfe4e005-78b4-586c-92dd-12fc80675993,nova,2026-04-07,Easter Monday (observed)
+7c12861f-5ee3-5ded-8e6b-5fcbb5a28e56,nova,2026-05-01,Labour Day
+7b16d9ba-c7f4-5248-9fb2-17795884a54e,nova,2026-05-25,Buddha's Birthday (observed)
+07edd4c0-2b47-5e53-b26a-ee5a5b232f98,nova,2026-06-19,Tuen Ng Festival
+e0c31a91-7049-5d5a-a700-39beb4b12df5,nova,2026-07-01,Establishment Day
+80023f6e-1d49-591d-b1fe-6a717e75f3e9,nova,2026-10-01,National Day
+5fb3438d-28ed-5126-877a-cdb741e4288e,nova,2026-10-19,Chung Yeung Festival (observed)
+b450cc2b-2b3e-512b-9988-ebc7290b90c6,nova,2026-12-25,Christmas Day
+5bd582f8-c209-5670-90ed-4badef826fc6,nova,2026-12-28,First weekday after Christmas Day
+0aa9f15d-21c3-5916-93f8-84ea396a8b28,nova,2027-01-01,New Year's Day

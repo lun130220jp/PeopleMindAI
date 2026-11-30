@@ -1,0 +1,14 @@
+# Reviewed gitleaks findings (M9, 2026-11-26): synthetic test fixtures, not credentials.
+# - scripts/privacy_check.py: in-memory self-test sample JWT (header {"alg":"RS256"}, payload {"sub":"test"}, fake signature)
+# - *IT.java: password-policy test values for users created inside Testcontainers databases
+# - contracts/examples/agent-job-claim.json: example lease token (a UUID) in the API contract
+# New findings are NOT covered: each entry pins commit:file:rule:line.
+dd19eabdcdb53b38656fc4324b62ba6219759fa8:scripts/privacy_check.py:jwt:130
+8c8ec933a4fe904c1e2451eb4807325de1993b98:backend/src/test/java/com/peoplemind/ai/report/ReportAgentIT.java:generic-api-key:548
+ae7ff73edbc8e4356f089dee57296378612f1357:backend/src/test/java/com/peoplemind/ai/report/ReportAgentIT.java:generic-api-key:537
+d804738ad08ffcabebf382125c787c822527a25f:backend/src/test/java/com/peoplemind/ai/identity/AdminTenantIsolationIT.java:generic-api-key:118
+d804738ad08ffcabebf382125c787c822527a25f:backend/src/test/java/com/peoplemind/ai/identity/AdminTenantIsolationIT.java:generic-api-key:122
+d804738ad08ffcabebf382125c787c822527a25f:backend/src/test/java/com/peoplemind/ai/identity/AdminTenantIsolationIT.java:generic-api-key:126
+69bd27c8734ac7af217b68b53146f220728375e6:contracts/examples/agent-job-claim.json:generic-api-key:8
+# Reviewed 2026-11-30: StubMcpLoggingTest log assertion (status/error/duration strings), not an API key.
+c5179af726944de7d162380d5178f2e10e4361f3:backend/src/test/java/com/peoplemind/ai/mcp/tools/StubMcpLoggingTest.java:generic-api-key:33

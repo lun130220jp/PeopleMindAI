@@ -1,0 +1,36 @@
+# A byte relay owns the normal backend DNS name while Java runs in the IDE.
+# It has no application secrets, document mounts or public listening ports.
+services:
+  backend:
+    build: !reset null
+    image: peoplemind/agent-service:0.1.0
+    entrypoint: [python, /opt/peoplemind-dev/relay.py]
+    command: !reset []
+    environment: !override
+      PM_RELAY_HOST: host.docker.internal
+      PM_RELAY_PORT: "8080"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes: !override
+      - ./scripts/dev/relay.py:/opt/peoplemind-dev/relay.py:ro
+    read_only: true
+    healthcheck:
+      test: [CMD, python, /opt/peoplemind-dev/relay.py, --health]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+  postgres:
+    networks: [dev_postgres_host]
+    ports: ["127.0.0.1:5432:5432"]
+  qdrant:
+    networks: [dev_qdrant_host]
+    ports: ["127.0.0.1:6334:6334"]
+  ollama:
+    ports: ["127.0.0.1:11435:11434"]
+  agent-service:
+    networks: [dev_reranker_host]
+    ports: ["127.0.0.1:8000:8000"]
+networks:
+  dev_postgres_host: {}
+  dev_qdrant_host: {}
+  dev_reranker_host: {}

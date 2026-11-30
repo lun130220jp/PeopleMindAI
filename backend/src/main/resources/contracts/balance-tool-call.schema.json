@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peoplemind.local/contracts/balance-tool-call.schema.json",
+  "title": "Bounded balance tool selection",
+  "description": "Model generate purpose TOOL_SELECTION for HR_AGENT: one own-balance read-only MCP call. The worker checks year equals the deterministically resolved request year before dispatch. Identity is never model supplied. Invalid selection fails closed; no hard-coded tool-call fallback.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "arguments"],
+  "properties": {
+    "name": {"type": "string", "enum": ["get_leave_balance"]},
+    "arguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year"],
+      "properties": {"year": {"type": "integer", "minimum": 2020, "maximum": 2100}}
+    }
+  }
+}

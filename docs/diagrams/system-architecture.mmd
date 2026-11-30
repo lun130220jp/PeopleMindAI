@@ -1,0 +1,61 @@
+%% PeopleMind AI - system architecture. Dashed subgraphs are trust boundaries.
+flowchart LR
+  User([Employee / Manager / HR / Admin]) -->|HTTPS| FE
+
+  subgraph EDGE["Public edge"]
+    FE[Frontend<br/>React + Nginx<br/>/api/v1 only]
+  end
+
+  subgraph CORE["Trust boundary: Java backend (system of record)"]
+    SB[Spring Boot 4.2<br/>Auth / RBAC / Tenant / ACL<br/>Secure RAG / Model Router<br/>HR / Report / Job / Outbox / Audit]
+    MCP[[MCP Server<br/>/internal/mcp<br/>delegation JWT]]
+    MG[[Model Gateway<br/>/internal/v1/models]]
+    SB --- MCP
+    SB --- MG
+  end
+
+  subgraph BIZDATA["Trust boundary: business data (app credentials only)"]
+    PG[(PostgreSQL<br/>peoplemind)]
+    QD[(Qdrant<br/>peoplemind_chunks_v1)]
+    FS[(Document storage)]
+  end
+
+  subgraph AGENT["Trust boundary: Python agent (no business DB / Qdrant / OpenAI credentials)"]
+    PY[Agent Service<br/>LangChain + LangGraph<br/>Intent / HR / Report agents<br/>Reranker]
+  end
+
+  subgraph AGENTDATA["Trust boundary: agent checkpoint store"]
+    CK[(PostgreSQL<br/>peoplemind_agent)]
+  end
+
+  subgraph MODELS["Trust boundary: model providers"]
+    OL[Ollama local<br/>qwen3:4b + qwen3-embedding:0.6b]
+    OA[OpenAI cloud<br/>gpt-4.1-mini<br/>only if policy allows]
+  end
+
+  subgraph WF["Workflow"]
+    N8[n8n]
+  end
+
+  subgraph OBS["Observability (optional profile)"]
+    OT[Jaeger / Prometheus / Grafana]
+  end
+
+  FE -->|REST + SSE, Bearer JWT| SB
+  SB --> PG
+  SB --> QD
+  SB --> FS
+  SB -->|Internal REST: rerank| PY
+  PY -->|Job polling, service credential| SB
+  PY -->|MCP tools/call, delegation token| MCP
+  PY -->|Model generate| MG
+  MG -->|local inference| OL
+  MG -.->|PUBLIC / INTERNAL data only| OA
+  SB -->|Outbox webhook, IDs only| N8
+  N8 -->|Internal API, minimal service credential| SB
+  PY --> CK
+  SB -.->|OTLP traces, /actuator/prometheus| OT
+  PY -.->|OTLP traces, /metrics| OT
+
+  classDef boundary stroke-dasharray: 6 4
+  class CORE,BIZDATA,AGENT,AGENTDATA,MODELS boundary

@@ -1,0 +1,11 @@
+# Keep scripts and the sourced environment template usable in Linux / WSL.
+*.sh text eol=lf
+Makefile text eol=lf
+backend/mvnw text eol=lf
+.env.example text eol=lf
+
+# Dataset hashes cover exact bytes, including newlines in text and PDF files.
+data/seed/** -text
+data/manifest.json text eol=lf
+evaluations/expected-report-metrics.json text eol=lf
+evaluations/canaries.json text eol=lf

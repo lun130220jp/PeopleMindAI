@@ -1,0 +1,139 @@
+# Spring Boot backend (modular monolith): Deployment + Service. The only workload with access to the
+# business database, Qdrant, Ollama and the (optional) OpenAI key. Schema migration runs in the backend-migrate
+# Job; this pod holds the DML-only runtime role.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: document-storage
+  labels: {app.kubernetes.io/name: backend, peoplemind.ai/phase: data}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  labels: {app.kubernetes.io/name: backend, peoplemind.ai/phase: apps}
+spec:
+  selector: {app.kubernetes.io/name: backend}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  labels: {app.kubernetes.io/name: backend, peoplemind.ai/phase: apps}
+spec:
+  replicas: 1
+  # one pod: the RWO document volume and the demo seeding at first start; Recreate avoids two writers
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: backend}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: backend}
+    spec:
+      enableServiceLinks: false            # otherwise BACKEND_PORT=tcp://... would override the server port
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60    # server.shutdown=graceful finishes in-flight requests
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999                       # secret files (0440) and the document volume are group-readable
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # The synthetic dataset (data/, sha256-verified by the backend against data/manifest.json) is shipped as
+        # a gzip tarball in a ConfigMap (overlay) and unpacked into an emptyDir, read-only for the backend.
+        - name: unpack-demo-data
+          image: peoplemind/backend:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: [sh, -c, "tar -xzf /archive/demo-data.tar.gz -C /opt/peoplemind/data --strip-components=1"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          volumeMounts:
+            - {name: demo-data-archive, mountPath: /archive, readOnly: true}
+            - {name: demo-data, mountPath: /opt/peoplemind/data}
+      containers:
+        - name: backend
+          image: peoplemind/backend:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          envFrom:
+            - configMapRef: {name: backend-config}
+          env:
+            - name: DB_HOST
+              valueFrom: {configMapKeyRef: {name: database-config, key: DB_HOST}}
+            - name: DB_PORT
+              valueFrom: {configMapKeyRef: {name: database-config, key: DB_PORT}}
+            - name: DB_NAME
+              valueFrom: {configMapKeyRef: {name: database-config, key: DB_NAME}}
+            - name: DB_USER
+              valueFrom: {configMapKeyRef: {name: database-config, key: DB_USER}}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: backend-credentials, key: DB_PASSWORD}}
+            - name: QDRANT_API_KEY
+              valueFrom: {secretKeyRef: {name: backend-credentials, key: QDRANT_API_KEY}}
+            - name: OPENAI_API_KEY
+              valueFrom: {secretKeyRef: {name: backend-credentials, key: OPENAI_API_KEY}}
+            - name: RERANKER_API_SECRET
+              valueFrom: {secretKeyRef: {name: backend-credentials, key: RERANKER_API_SECRET}}
+            - name: AGENT_SERVICE_SECRET
+              valueFrom: {secretKeyRef: {name: backend-credentials, key: AGENT_SERVICE_SECRET}}
+            - name: N8N_SERVICE_SECRET
+              valueFrom: {secretKeyRef: {name: backend-credentials, key: N8N_SERVICE_SECRET}}
+            - name: N8N_WEBHOOK_SECRET
+              valueFrom: {secretKeyRef: {name: backend-credentials, key: N8N_WEBHOOK_SECRET}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          # Spring Boot probe groups (management.endpoint.health.probes.enabled=true); first start also loads the
+          # demo dataset, so the startup budget is generous on a 2-vCPU machine.
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          lifecycle:
+            preStop:
+              sleep: {seconds: 5}          # let the endpoint removal propagate before graceful shutdown starts
+          resources:
+            requests: {cpu: 250m, memory: 768Mi}
+            limits: {cpu: "2", memory: 1280Mi}
+          volumeMounts:
+            - {name: backend-files, mountPath: /run/secrets, readOnly: true}
+            - {name: demo-data, mountPath: /opt/peoplemind/data, readOnly: true}
+            - {name: documents, mountPath: /var/lib/peoplemind/documents}
+      volumes:
+        - name: backend-files
+          secret:
+            secretName: backend-files
+            defaultMode: 0440
+            items:
+              - {key: jwt_private.pem, path: jwt_private.pem}
+              - {key: jwt_public.pem, path: jwt_public.pem}
+              - {key: demo-credentials.txt, path: demo-credentials.txt}
+        - name: demo-data-archive
+          configMap: {name: demo-data}
+        - name: demo-data
+          emptyDir: {sizeLimit: 32Mi}
+        - name: documents
+          persistentVolumeClaim: {claimName: document-storage}

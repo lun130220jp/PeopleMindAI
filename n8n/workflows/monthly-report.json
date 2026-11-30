@@ -1,0 +1,59 @@
+{
+  "id": "pmMonthlyReport1",
+  "name": "WF-03 Monthly HR Report",
+  "active": false,
+  "nodes": [
+    {
+      "id": "3b0d6c1e-9a7f-4d2b-8e51-6c0f3a1e0301",
+      "name": "Monthly 09:00 Asia/Hong_Kong",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0],
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "cronExpression", "expression": "0 0 9 1 * *" }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3b0d6c1e-9a7f-4d2b-8e51-6c0f3a1e0302",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 200],
+      "parameters": {}
+    },
+    {
+      "id": "3b0d6c1e-9a7f-4d2b-8e51-6c0f3a1e0303",
+      "name": "Start Monthly Report Jobs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [280, 100],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8080/internal/v1/workflow/reports/monthly",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": false,
+        "options": {
+          "timeout": 60000,
+          "response": { "response": { "neverError": false } }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "pmBackendSvc0001", "name": "PeopleMind Backend Service Credential" }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Monthly 09:00 Asia/Hong_Kong": { "main": [[{ "node": "Start Monthly Report Jobs", "type": "main", "index": 0 }]] },
+    "Manual Trigger": { "main": [[{ "node": "Start Monthly Report Jobs", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1", "timezone": "Asia/Hong_Kong", "saveDataSuccessExecution": "none" },
+  "pinData": {}
+}

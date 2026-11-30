@@ -1,0 +1,82 @@
+# Agent worker (same image, `python -m app.worker`): polls the backend for jobs, runs the LangGraph graphs and
+# calls business tools only through the backend's MCP server with per-job delegation tokens. Its state lives in
+# the PostgreSQL checkpointer, so a deleted / killed pod resumes jobs from the last checkpoint.
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-worker
+  labels: {app.kubernetes.io/name: agent-worker, peoplemind.ai/phase: apps}
+spec:
+  # The worker is pull-based and listens on no port; this headless Service only gives the pods a stable DNS
+  # name (agent-worker.peoplemind.svc) for discovery / debugging. NetworkPolicy denies all ingress to it.
+  clusterIP: None
+  selector: {app.kubernetes.io/name: agent-worker}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-worker
+  labels: {app.kubernetes.io/name: agent-worker, peoplemind.ai/phase: apps}
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}   # job leases + fencing make two workers safe
+  selector:
+    matchLabels: {app.kubernetes.io/name: agent-worker}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: agent-worker}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # SIGTERM stops claiming; a running job (one CPU model call can take ~80 s) gets time to finish. A job cut
+      # off anyway is re-queued by the backend's lease recovery and resumes from its checkpoint.
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: agent-worker
+          image: peoplemind/agent-service:0.1.0
+          imagePullPolicy: IfNotPresent
+          command: [python, -m, app.worker]
+          envFrom:
+            - configMapRef: {name: agent-config}
+          env:
+            - name: DB_HOST
+              valueFrom: {configMapKeyRef: {name: database-config, key: DB_HOST}}
+            - name: DB_PORT
+              valueFrom: {configMapKeyRef: {name: database-config, key: DB_PORT}}
+            - name: AGENT_DB_NAME
+              valueFrom: {configMapKeyRef: {name: database-config, key: AGENT_DB_NAME}}
+            - name: AGENT_DB_USER
+              valueFrom: {configMapKeyRef: {name: database-config, key: AGENT_DB_USER}}
+            - name: AGENT_DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: agent-worker-credentials, key: AGENT_DB_PASSWORD}}
+            - name: AGENT_SERVICE_SECRET
+              valueFrom: {secretKeyRef: {name: agent-worker-credentials, key: AGENT_SERVICE_SECRET}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          # The poll loop touches /tmp/worker-alive every iteration (same check as the compose healthcheck); a
+          # stuck loop fails liveness and the kubelet restarts the container.
+          startupProbe:
+            exec: {command: [python, -c, "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/worker-alive') < 90 else 1)"]}
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            exec: {command: [python, -c, "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/worker-alive') < 90 else 1)"]}
+            periodSeconds: 15
+            timeoutSeconds: 5
+          livenessProbe:
+            exec: {command: [python, -c, "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/worker-alive') < 90 else 1)"]}
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 4
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 512Mi}

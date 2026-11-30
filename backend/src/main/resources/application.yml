@@ -1,0 +1,280 @@
+# PeopleMind AI backend configuration.
+# Application-level env vars are mapped here onto the official
+# Spring Boot 4.2 / Spring AI 2.1 configuration properties.
+spring:
+  application:
+    name: peoplemind-backend
+  threads:
+    virtual:
+      enabled: true
+  http:
+    clients:
+      # Safety net for the Boot-managed RestClient used by Spring AI (Ollama / OpenAI). The per-call
+      # deadline is enforced in OllamaLocalGenerator / OpenAiCloudGenerator; this only guarantees that an
+      # abandoned socket cannot hang forever. Must stay above LOCAL_MODEL_TIMEOUT_SECONDS.
+      connect-timeout: 5s
+      read-timeout: ${MODEL_HTTP_READ_TIMEOUT_SECONDS:330}s
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:peoplemind}
+    username: ${DB_USER:peoplemind_app}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    # Off by default: in Compose the one-shot service backend-migrate (com.peoplemind.ai.migrate.DatabaseMigrator)
+    # applies migrations as the schema owner, and the long-running backend never holds the owner credentials
+    # FLYWAY_ENABLED=true is only for local development and tests.
+    enabled: ${FLYWAY_ENABLED:false}
+    locations: classpath:db/migration
+    user: ${DB_MIGRATION_USER:peoplemind_migrator}
+    password: ${DB_MIGRATION_PASSWORD:}
+    placeholders:
+      app_role: ${DB_USER:peoplemind_app}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+  servlet:
+    multipart:
+      max-file-size: ${MAX_UPLOAD_MB:10}MB
+      # form fields and multipart framing on top of the file; the validator enforces the exact file limit
+      max-request-size: ${MAX_UPLOAD_REQUEST_MB:11}MB
+  ai:
+    # Chat / embedding models are created explicitly by the Model Gateway;
+    # cloud is disabled unless CLOUD_ENABLED=true and a key is present.
+    model:
+      chat: ollama
+      embedding: ollama
+      # Capabilities the product does not use are switched off so no unused cloud client is created.
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      init:
+        pull-model-strategy: never
+      chat:
+        model: ${LOCAL_CHAT_MODEL:qwen3:4b}
+        temperature: 0.1
+        num-ctx: ${LOCAL_CONTEXT_WINDOW:8192}
+        num-predict: 768
+        think: false
+      embedding:
+        model: ${LOCAL_EMBEDDING_MODEL:qwen3-embedding:0.6b}
+    openai:
+      api-key: ${OPENAI_API_KEY:not-configured}
+      chat:
+        model: ${CLOUD_CHAT_MODEL:gpt-4.1-mini}
+        temperature: 0.1
+    vectorstore:
+      qdrant:
+        host: ${QDRANT_HOST:localhost}
+        port: ${QDRANT_GRPC_PORT:6334}
+        api-key: ${QDRANT_API_KEY:}
+        collection-name: ${QDRANT_COLLECTION:peoplemind_chunks_v1}
+        initialize-schema: false
+        use-tls: false
+    mcp:
+      server:
+        name: peoplemind-business-tools
+        version: 0.1.0
+        protocol: STATELESS
+        type: SYNC
+        capabilities:
+          resource: false
+          prompt: false
+          completion: false
+        request-timeout: 30s
+        # only the catalogued SyncToolSpecification beans (PeopleMindMcpTools) are served. The
+        # annotation scanner would publish its own List<SyncToolSpecification> bean, which hides
+        # individual tool beans, and would let any @McpTool method become a tool without passing
+        # McpToolExecutor (scope, identity, execution-binding and budget checks).
+        annotation-scanner:
+          enabled: false
+        # finding: STATELESS mode reads its endpoint from streamable-http.* (verified in the
+        # 2.1.0 configuration metadata); there is no spring.ai.mcp.server.stateless.* namespace.
+        # MODERN (new MCP revision) is not used: langchain-mcp-adapters 0.3.2 requires mcp<2.
+        streamable-http:
+          mcp-endpoint: /internal/mcp
+          disallow-delete: true
+
+server:
+  port: ${BACKEND_PORT:8080}
+  # Never let the servlet container rewrite the remote address from X-Forwarded-For. Spring Boot would enable this
+  # automatically on Kubernetes (Tomcat RemoteIpValve trusts every private address), letting any pod claim to be
+  # 127.0.0.1. ClientIpResolver applies X-Forwarded-For itself, from the configured Nginx hosts only (audit AUD-B5).
+  request:
+    header:
+      forwarded:
+        strategy: none
+  error:
+    include-stacktrace: never
+    include-message: never
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  # Spring Boot 4.2 property names (verified against 4.2.0 configuration metadata)
+  otlp:
+    metrics:
+      export:
+        # metrics are scraped by Prometheus; never push OTLP metrics (also ignores stray OTEL_* env)
+        enabled: false
+  logging:
+    export:
+      otlp:
+        enabled: false
+  observations:
+    enable:
+      # Spring Security emits 3-4 internal spans per request (filter chains, authorization); they add no
+      # diagnostic value here and multiply the trace size
+      spring.security: false
+  tracing:
+    sampling:
+      probability: 1.0
+    export:
+      otlp:
+        enabled: ${OTEL_ENABLED:false}
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+
+peoplemind:
+  timezone: ${APP_TIMEZONE:Asia/Hong_Kong}
+  demo-mode: ${DEMO_MODE:false}
+  demo-clock-date: ${DEMO_CLOCK_DATE:}
+  # pending approvals expire after this many days (1-7)
+  approval-expiry-days: ${APPROVAL_EXPIRY_DAYS:7}
+  # transactional outbox -> n8n: WF-01 / WF-02 webhooks with the header credential
+  outbox:
+    enabled: ${OUTBOX_ENABLED:true}
+    n8n-base-url: ${N8N_BASE_URL:http://n8n:5678}
+    webhook-secret: ${N8N_WEBHOOK_SECRET:}
+    poll-ms: ${OUTBOX_POLL_MS:3000}
+  security:
+    jwt-private-key-path: ${JWT_PRIVATE_KEY_PATH:../secrets/jwt_private.pem}
+    jwt-public-key-path: ${JWT_PUBLIC_KEY_PATH:../secrets/jwt_public.pem}
+    issuer: ${JWT_ISSUER:peoplemind}
+    audience: ${JWT_AUDIENCE:peoplemind-web}
+    token-ttl-seconds: ${JWT_TTL_SECONDS:1800}
+    delegation-token-ttl-seconds: ${DELEGATION_TOKEN_TTL_SECONDS:300}
+    agent-service-secret: ${AGENT_SERVICE_SECRET:}
+    n8n-service-secret: ${N8N_SERVICE_SECRET:}
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000}
+    login-attempts-per-minute: ${LOGIN_RATE_LIMIT_PER_MINUTE:5}
+    # aggregate per client IP across all usernames, checked before BCrypt
+    login-attempts-per-ip-per-minute: ${LOGIN_RATE_LIMIT_PER_IP_PER_MINUTE:60}
+    # X-Forwarded-For is trusted only from these hosts (the Nginx frontend container)
+    trusted-proxy-hosts: ${TRUSTED_PROXY_HOSTS:frontend}
+    bcrypt-strength: 12
+  seed:
+    enabled: ${DEMO_SEED_ENABLED:false}
+    data-path: ${DEMO_DATA_PATH:/opt/peoplemind/data}
+    credentials-path: ${DEMO_CREDENTIALS_PATH:/run/secrets/demo-credentials.txt}
+  storage:
+    # private document volume; files are addressed only by <tenantId>/<uuid>
+    path: ${FILE_STORAGE_PATH:/var/lib/peoplemind/documents}
+    # same variable as spring.servlet.multipart.max-file-size; KnowledgeConfig checks the limits agree at startup
+    max-upload-size: ${MAX_UPLOAD_MB:10}MB
+    max-pdf-pages: 100
+    max-extracted-chars: 500000
+    max-archive-entries: 1000
+    max-archive-expanded-bytes: 52428800
+    max-compression-ratio: 100
+  rag:
+    collection: ${QDRANT_COLLECTION:peoplemind_chunks_v1}
+    # measured for qwen3-embedding:0.6b in the spike; every vector is checked against it
+    embedding-dimension: ${RAG_EMBEDDING_DIMENSION:1024}
+    dense-top-k: ${RAG_DENSE_TOP_K:20}
+    final-top-k: ${RAG_FINAL_TOP_K:5}
+    max-context-tokens: 3500
+    max-query-chars: 2000
+    chunk-tokens: 400
+    chunk-overlap-tokens: 80
+    chunk-min-tokens: 50
+    max-concurrency: ${AI_MAX_CONCURRENCY:1}
+    max-output-tokens: 768
+    query-instruction: "Instruct: Given an employee question, retrieve company policy passages that answer the question\nQuery:"
+    embedding-batch-size: 16
+  # RAG_STRATEGY switches the A/B/C experiment: dense | hybrid | hybrid_rerank
+  retrieval:
+    strategy: ${RAG_STRATEGY:hybrid_rerank}
+    bm25-top-k: ${RAG_BM25_TOP_K:20}
+    rrf-k: ${RRF_K:60}
+    rerank-candidates: 20
+    # calibrated on the development split (benchmark 2026-11-25, docs/evaluation/m3-rag-benchmark.md);
+    # an explicitly empty RAG_SCORE_THRESHOLD disables the threshold (used by the benchmark calibration run)
+    rerank-score-threshold: ${RAG_SCORE_THRESHOLD:-6.0}
+    reranker:
+      enabled: ${RERANKER_ENABLED:true}
+      base-url: ${RERANKER_BASE_URL:http://agent-service:8000}
+      api-secret: ${RERANKER_API_SECRET:}
+      timeout-seconds: ${RERANKER_TIMEOUT_SECONDS:30}
+  memory:
+    max-turns: 6
+    max-tokens: 1200
+    rewrite-enabled: ${QUERY_REWRITE_ENABLED:true}
+    rewrite-max-chars: 300
+    rewrite-max-output-tokens: 160
+  metrics:
+    # Bearer token Prometheus sends to /actuator/prometheus (Compose secret). Empty: loopback only (fail closed).
+    scrape-token: ${METRICS_SCRAPE_TOKEN:}
+  retention:
+    # daily cleanup (RetentionService): audit logs and AI invocation metrics, 90 days each.
+    # The audit purge function refuses windows below 90 days (V008), so AUDIT_RETENTION_DAYS cannot shorten it.
+    cron: ${RETENTION_CRON:0 30 3 * * *}
+    audit-days: ${AUDIT_RETENTION_DAYS:90}
+    ai-invocation-days: ${AI_INVOCATION_RETENTION_DAYS:90}
+  evaluation:
+    # retrieval-ranking API for scripts/benchmark.sh only; never enable in production
+    api-enabled: ${EVALUATION_API_ENABLED:false}
+  agent:
+    # agent runtime; the worker-side intervals live in agent-service
+    lease-seconds: ${JOB_LEASE_SECONDS:180}
+    max-attempts: ${JOB_MAX_ATTEMPTS:3}
+    hr-max-run-seconds: ${AGENT_HR_MAX_RUN_SECONDS:600}
+    report-max-run-seconds: ${AGENT_REPORT_MAX_RUN_SECONDS:900}
+    queue-ttl-seconds: ${AGENT_QUEUE_TTL_SECONDS:1800}
+    max-tool-calls-per-run: 12
+    max-model-calls-per-run: 6
+    max-active-jobs-per-user: ${AGENT_MAX_ACTIVE_JOBS_PER_USER:3}
+    max-streams-per-user: 3
+    sse-heartbeat-seconds: 15
+    sse-poll-millis: 1000
+    sse-timeout-seconds: 900
+    recovery-interval-millis: 15000
+    max-model-prompt-chars: 16000
+    max-model-output-tokens: 1024
+    max-response-schema-bytes: 8192
+  ai:
+    cloud-enabled: ${CLOUD_ENABLED:false}
+    # Copyable /api/chat request. Content remains redacted unless explicitly enabled for local debugging.
+    log-ollama-request: ${LOG_OLLAMA_REQUEST:true}
+    log-ollama-request-content: ${LOG_AI_CONTENT:false}
+    local-timeout-seconds: ${LOCAL_MODEL_TIMEOUT_SECONDS:120}
+    cloud-timeout-seconds: ${CLOUD_MODEL_TIMEOUT_SECONDS:60}
+
+logging:
+  # structured JSON logs (Elastic Common Schema: @timestamp, service.name, log.level, traceId,
+  # spanId, message + key-values). LOG_FORMAT=plain is not a format id; set LOG_FORMAT to "" for console text.
+  structured:
+    #    format:
+    #      console: ${LOG_FORMAT:ecs}
+    json:
+      stacktrace:
+        max-length: 4000
+  level:
+    com.peoplemind: ${LOG_LEVEL:INFO}
+    # PDFBox logs one WARN per page for the standard-14 font substitution of the generated demo PDFs; it carries
+    # no actionable information (text extraction is unaffected, verified by SeedCorpusParsingTest).
+    org.apache.pdfbox.pdmodel.font: ERROR

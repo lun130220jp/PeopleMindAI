@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0.0",
+  "tenant": "apex",
+  "source": "spec 5.6 (recomputed from generated rows)",
+  "definitions": {
+    "headcount": "employees with hire_date <= last day of month and (termination_date is null or termination_date > last day)",
+    "newJoiners": "employees with hire_date inside the month",
+    "departures": "employees with termination_date inside the month",
+    "leaveDays": "working days (Mon-Fri, excluding tenant holidays) of APPROVED annual leave inside the month, by employee department"
+  },
+  "periods": {
+    "2026-09": {
+      "headcount": 112,
+      "newJoiners": 6,
+      "departures": 2,
+      "leaveDays": {
+        "IT": 35,
+        "HR": 12,
+        "FIN": 18,
+        "OPS": 25
+      },
+      "totalLeaveDays": 90
+    },
+    "2026-10": {
+      "headcount": 120,
+      "newJoiners": 11,
+      "departures": 3,
+      "leaveDays": {
+        "IT": 42,
+        "HR": 16,
+        "FIN": 20,
+        "OPS": 28
+      },
+      "totalLeaveDays": 106
+    }
+  }
+}

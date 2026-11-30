@@ -1,0 +1,31 @@
+{
+  "jobId": "0b5f3c7e-6a1d-4f7b-9a43-2f2a5d0d8c11",
+  "tenantId": "a1000000-0000-4000-8000-000000000001",
+  "actorId": "a1000000-0000-4000-8000-0000000000e1",
+  "jobType": "HR_AGENT",
+  "status": "RUNNING",
+  "executionVersion": 1,
+  "leaseToken": "7c0a6f1e-2b8c-4c42-8f35-0a6d3f2c9b10",
+  "leaseUntil": "2026-11-24T10:03:00Z",
+  "attempt": 1,
+  "delegationToken": "eyJhbGciOiJSUzI1NiJ9.example.signature",
+  "delegationTokenExpiresAt": "2026-11-24T10:05:00Z",
+  "traceParent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "resume": null,
+  "input": {
+    "intent": "LEAVE_APPLICATION",
+    "message": "幫我申請 2026-11-30 至 2026-12-02 的年假",
+    "conversationId": null,
+    "reportParameters": null
+  },
+  "scopes": [
+    "mcp:tools",
+    "hr:read",
+    "knowledge:read",
+    "leave:draft"
+  ],
+  "context": {
+    "businessDate": "2026-11-24",
+    "timezone": "Asia/Hong_Kong"
+  }
+}

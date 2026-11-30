@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.1",
+  "intent": "LEAVE_APPLICATION",
+  "status": "VALIDATION_FAILED",
+  "message": "未能申請 15 個工作天的年假：超過每次申請的工作天上限。每次最多可申請 10 個工作天。沒有建立任何申請。",
+  "data": {
+    "kind": "LEAVE_VALIDATION",
+    "startDate": null,
+    "endDate": null,
+    "workingDays": null,
+    "requestedWorkingDays": 15,
+    "maxWorkingDaysPerRequest": 10,
+    "availableDays": null,
+    "violations": [
+      "EXCEEDS_MAX_PER_REQUEST"
+    ]
+  },
+  "citations": [],
+  "requiresApproval": false,
+  "warnings": []
+}
+

@@ -1,0 +1,11 @@
+# Kind cluster for the PeopleMind demo. Single node; versions pinned in docs/dependency-versions.md.
+# Kind >= v0.24 ships kindnet with NetworkPolicy enforcement (verified by the NetworkPolicy checks in scripts/k8s-smoke.sh).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: peoplemind
+nodes:
+  - role: control-plane
+    image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+    extraPortMappings:
+      # frontend NodePort -> localhost only (like compose's 127.0.0.1:${FRONTEND_PORT})
+      - {containerPort: 30080, hostPort: 3080, listenAddress: "127.0.0.1", protocol: TCP}

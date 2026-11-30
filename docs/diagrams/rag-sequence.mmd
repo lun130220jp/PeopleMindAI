@@ -1,0 +1,38 @@
+%% Permission-aware RAG: ACL resolved in PostgreSQL before every vector search.
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant SEC as Spring Security
+  participant RAG as RAG Service
+  participant ACL as Permission Service (PostgreSQL)
+  participant QD as Qdrant
+  participant LEX as BM25 (Java)
+  participant RR as Reranker (Python)
+  participant MR as Model Router
+  participant M as Model (Ollama / OpenAI)
+
+  U->>SEC: POST /api/v1/chat (Bearer JWT)
+  SEC->>SEC: verify RS256, aud, exp, then load tenant and roles
+  SEC->>RAG: authenticated principal (tenantId from token)
+  RAG-->>U: SSE request_started
+  RAG->>ACL: authorized active document_version_ids (tenant, user, groups, roles)
+  ACL-->>RAG: version IDs + max classification
+  RAG-->>U: SSE retrieval_started
+  RAG->>QD: dense search filter tenant_id AND document_version_id IN authorized
+  RAG->>LEX: BM25 over authorized chunks only
+  RAG->>RAG: RRF fusion (top 20)
+  RAG->>RR: rerank 20 candidates (timeout 30 s)
+  alt reranker unavailable
+    RR--xRAG: timeout / error
+    RAG->>RAG: keep RRF order, mark degraded
+  else
+    RR-->>RAG: scores
+  end
+  RAG->>ACL: re-check permission_version unchanged
+  RAG-->>U: SSE retrieval_completed (authorizedResultCount)
+  RAG->>MR: context + classification
+  MR->>MR: policy: CONFIDENTIAL/RESTRICTED => LOCAL only (fail closed)
+  MR->>M: generate (thinking disabled, structured output)
+  M-->>MR: answer
+  MR->>RAG: output validation (citations subset of authorized sources)
+  RAG-->>U: SSE answer_delta (validated text), citations, usage, completed

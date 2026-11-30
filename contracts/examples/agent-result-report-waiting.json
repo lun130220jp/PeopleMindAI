@@ -1,0 +1,17 @@
+{
+  "data": {
+    "kind": "REPORT_STATUS",
+    "period": "2026-10",
+    "status": "WAITING_APPROVAL",
+    "reportId": "0d391485-b550-4826-ba06-cfa96f9bf40f",
+    "scopeType": "TENANT",
+    "versionNumber": 1
+  },
+  "intent": "REPORT_GENERATION",
+  "status": "WAITING_APPROVAL",
+  "message": "HR 月報 2026-10（第 1 版）已通過數字核對，正等待獨立 HR Manager 審批；批准後才會發布。",
+  "warnings": [],
+  "citations": [],
+  "schemaVersion": "1.2",
+  "requiresApproval": true
+}

@@ -1,0 +1,76 @@
+# React SPA served by nginx; the only public entry point. It proxies /api/** to the backend and never routes
+# /internal/** or /actuator/** (frontend/nginx.conf). The overlay publishes it through a NodePort.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  labels: {app.kubernetes.io/name: frontend, peoplemind.ai/phase: apps}
+spec:
+  selector: {app.kubernetes.io/name: frontend}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+# Headless Service resolving to the nginx pod IPs: the backend trusts X-Forwarded-For only from these addresses
+# (TRUSTED_PROXY_HOSTS=frontend-pods); the ClusterIP of "frontend" is never the source address of a request.
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-pods
+  labels: {app.kubernetes.io/name: frontend, peoplemind.ai/phase: apps}
+spec:
+  clusterIP: None
+  selector: {app.kubernetes.io/name: frontend}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  labels: {app.kubernetes.io/name: frontend, peoplemind.ai/phase: apps}
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels: {app.kubernetes.io/name: frontend}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: frontend}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: frontend
+          image: peoplemind/frontend:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 80}
+          env:
+            # rendered into the nginx config at start (frontend/Dockerfile: NGINX_ENVSUBST_FILTER=^PM_);
+            # nginx's resolver ignores resolv.conf search domains, so the backend is addressed by its FQDN
+            - {name: PM_DNS_RESOLVER, value: kube-dns.kube-system.svc.cluster.local}
+            - {name: PM_BACKEND_UPSTREAM, value: "http://backend.peoplemind.svc.cluster.local:8080"}
+          securityContext:
+            allowPrivilegeEscalation: false
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              sleep: {seconds: 5}          # nginx then stops gracefully on SIGQUIT (image STOPSIGNAL)
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 500m, memory: 128Mi}

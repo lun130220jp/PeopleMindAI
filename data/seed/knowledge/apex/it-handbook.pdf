@@ -1,0 +1,47 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 544 >>
+stream
+BT /F2 16 Tf 64 780.0 Td (Apex Technologies IT Department Handbook) Tj ET
+BT /F2 12.5 Tf 64 744.0 Td (1. On-call) Tj ET
+BT /F1 10.5 Tf 64 720.0 Td (The IT on-call rotation is weekly. The on-call engineer responds to P1 incidents within 15) Tj ET
+BT /F1 10.5 Tf 64 705.5 Td (minutes.) Tj ET
+BT /F2 12.5 Tf 64 681.0 Td (2. Change management) Tj ET
+BT /F1 10.5 Tf 64 657.0 Td (Production changes need a peer-reviewed change ticket and are deployed on Tuesdays and Thursdays.) Tj ET
+BT /F1 8 Tf 64 40 Td (IT Department Handbook - page 1 of 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Title (IT Department Handbook) /Producer (PeopleMind demo generator) >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000218 00000 n 
+0000000320 00000 n 
+0000000915 00000 n 
+0000001051 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R /Info 7 0 R >>
+startxref
+1142
+%%EOF

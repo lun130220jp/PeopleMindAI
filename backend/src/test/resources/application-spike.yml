@@ -1,0 +1,8 @@
+# spike profile only: the spike tool is an @McpTool method, so the annotation scanner is enabled
+# here. Production (and every non-spike test) serves only the catalogued tool beans.
+spring:
+  ai:
+    mcp:
+      server:
+        annotation-scanner:
+          enabled: true

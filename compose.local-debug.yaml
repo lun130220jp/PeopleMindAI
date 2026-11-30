@@ -1,0 +1,40 @@
+# Legacy manual overlay. Prefer `make dev LOCAL=backend` / scripts/dev.ps1;
+# the managed modes preserve backend DNS and do not require n8n URL changes.
+services:
+  postgres:
+    # Docker Desktop needs a non-internal bridge for host port publishing.
+    # Keep each debug bridge separate so these services do not share a new network.
+    networks: [debug_postgres_host]
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  qdrant:
+    networks: [debug_qdrant_host]
+    ports:
+      - "127.0.0.1:6334:6334"
+
+  ollama:
+    ports:
+      - "127.0.0.1:11435:11434"
+
+  agent-service:
+    networks: [debug_agent_host]
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      BACKEND_INTERNAL_URL: http://host.docker.internal:8080
+
+  agent-worker:
+    networks: [debug_worker_host]
+    environment:
+      BACKEND_INTERNAL_URL: http://host.docker.internal:8080
+
+  frontend:
+    environment:
+      PM_BACKEND_UPSTREAM: http://host.docker.internal:8080
+
+networks:
+  debug_postgres_host: {}
+  debug_qdrant_host: {}
+  debug_agent_host: {}
+  debug_worker_host: {}

@@ -1,0 +1,11 @@
+{
+  "eventId": "9e8d7c6b-5a49-4382-a716-b5c4d3e2f1a0",
+  "eventType": "LEAVE_SUBMITTED",
+  "tenantId": "a1000000-0000-4000-8000-000000000001",
+  "aggregateType": "LEAVE_REQUEST",
+  "aggregateId": "5d2b1f9a-3c4e-4b7a-8d6f-1e2a3b4c5d6e",
+  "occurredAt": "2026-11-24T10:01:00Z",
+  "schemaVersion": 1,
+  "payload": {"recipientUserIds": ["a1000000-0000-4000-8000-0000000000f1"], "resourceVersion": 1}
+}
+

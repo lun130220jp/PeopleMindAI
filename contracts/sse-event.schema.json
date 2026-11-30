@@ -1,0 +1,472 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peoplemind.local/contracts/sse-event.schema.json",
+  "title": "SseEvent",
+  "description": "Server-Sent Event envelope for /chat and /agent-jobs/{id}/events. 'id' is the monotonically increasing sequence number used as Last-Event-ID.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "event", "data"],
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "event": {
+      "enum": [
+        "request_started",
+        "retrieval_started",
+        "retrieval_completed",
+        "tool_started",
+        "tool_completed",
+        "answer_delta",
+        "citations",
+        "approval_required",
+        "usage",
+        "completed",
+        "error",
+        "heartbeat"
+      ]
+    },
+    "data": {
+      "type": "object"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "request_started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["requestId", "traceId"],
+            "properties": {
+              "requestId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "traceId": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              "conversationId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "retrieval_started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["stage"],
+            "properties": {
+              "stage": {
+                "enum": [
+                  "QUERY_REWRITE",
+                  "DENSE",
+                  "LEXICAL",
+                  "HYBRID",
+                  "RERANK"
+                ]
+              }
+            },
+            "description": "One event per retrieval stage, in order (M3): QUERY_REWRITE only for follow-ups with usable memory; DENSE always; LEXICAL for hybrid strategies or the BM25-only degraded mode; HYBRID = RRF fusion; RERANK only for hybrid_rerank."
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "retrieval_completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "authorizedResultCount",
+              "strategy",
+              "degraded",
+              "queryRewrite"
+            ],
+            "properties": {
+              "authorizedResultCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "strategy": {
+                "enum": ["dense", "hybrid", "hybrid_rerank"]
+              },
+              "degraded": {
+                "type": "array",
+                "uniqueItems": true,
+                "items": {
+                  "enum": ["DENSE_UNAVAILABLE", "RERANKER_UNAVAILABLE"]
+                },
+                "description": "Empty when every configured stage ran. DENSE_UNAVAILABLE = secure BM25-only mode (Qdrant or embedding model down); RERANKER_UNAVAILABLE = RRF order kept."
+              },
+              "queryRewrite": {
+                "enum": ["NOT_NEEDED", "REWRITTEN", "UNCHANGED", "FALLBACK"]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "tool_started"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["safeToolName"],
+            "properties": {
+              "safeToolName": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,64}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "tool_completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["success", "durationMs"],
+            "properties": {
+              "success": {
+                "type": "boolean"
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "answer_delta"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text"],
+            "properties": {
+              "text": {
+                "type": "string",
+                "maxLength": 4000
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "citations"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["citations"],
+            "properties": {
+              "citations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/citation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "approval_required"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "A HITL pause (ADR-017): USER_CONFIRMATION = the draft resourceId waits for the employee's explicit confirm call (approvalId is null until then); MANAGER_APPROVAL = approvalId waits for the assigned manager; REPORT_APPROVAL = the report resourceId waits for its independent HR Manager approver (approvalId, M6). The summary is rendered by Spring from verified data",
+            "required": [
+              "kind",
+              "resourceId",
+              "approvalId",
+              "summary",
+              "expiresAt"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "USER_CONFIRMATION",
+                  "MANAGER_APPROVAL",
+                  "REPORT_APPROVAL"
+                ]
+              },
+              "resourceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "approvalId": {
+                "type": ["string", "null"],
+                "format": "uuid"
+              },
+              "summary": {
+                "type": "string",
+                "maxLength": 2000
+              },
+              "expiresAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "usage"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["modelId", "tokenCount", "durationMs"],
+            "properties": {
+              "modelId": {
+                "type": "string"
+              },
+              "tokenCount": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "durationMs": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "provider": {
+                "enum": ["LOCAL", "CLOUD"]
+              },
+              "inputTokens": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "outputTokens": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["resultRef"],
+            "properties": {
+              "resultRef": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "conversationId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "messageId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "jobId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "outcome": {
+                "enum": [
+                  "ANSWERED",
+                  "INSUFFICIENT_CONTEXT",
+                  "REFUSED",
+                  "AGENT_JOB_CREATED",
+                  "CLARIFICATION_REQUIRED",
+                  "SUCCEEDED",
+                  "FAILED",
+                  "CANCELLED"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "error"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["errorCode", "safeMessage"],
+            "properties": {
+              "errorCode": {
+                "type": "string",
+                "pattern": "^[A-Z_]{3,64}$"
+              },
+              "safeMessage": {
+                "type": "string",
+                "maxLength": 500
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "event": {
+            "const": "heartbeat"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "type": "object",
+            "maxProperties": 0
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["documentId", "documentVersionId", "title", "chunkIndex"],
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "documentVersionId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "chunkIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pageNumber": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "sectionPath": {
+          "type": ["string", "null"],
+          "maxLength": 500
+        },
+        "sourceId": {
+          "type": "string",
+          "pattern": "^S[1-9][0-9]?$"
+        },
+        "versionNumber": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "chunkId": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    }
+  }
+}

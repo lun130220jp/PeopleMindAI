@@ -1,0 +1,141 @@
+{
+  "schemaVersion": "1.0.0",
+  "tenants": [
+    {
+      "id": "a4bad9cb-5465-5512-8406-0a09541ccc0a",
+      "code": "apex",
+      "name": "Apex Technologies",
+      "industry": "Software Services",
+      "timezone": "Asia/Hong_Kong",
+      "leavePolicy": {
+        "baseDays": 15,
+        "threeYearDays": 18,
+        "fiveYearDays": 20,
+        "maxDaysPerRequest": 10
+      },
+      "departments": [
+        {
+          "id": "a9a01d29-3e2a-5d70-b685-789122fd02a9",
+          "code": "IT",
+          "name": "IT",
+          "managerEmployeeNo": "APX-0036"
+        },
+        {
+          "id": "328176c6-85f5-5a72-b485-4a8cf6d94145",
+          "code": "HR",
+          "name": "HR",
+          "managerEmployeeNo": "APX-0024"
+        },
+        {
+          "id": "66c9121f-3677-5954-8c20-9cd5a2300919",
+          "code": "FIN",
+          "name": "Finance",
+          "managerEmployeeNo": "APX-0045"
+        },
+        {
+          "id": "f18fbe44-c66d-5c20-953a-c536fca52da0",
+          "code": "OPS",
+          "name": "Operations",
+          "managerEmployeeNo": "APX-0018"
+        }
+      ],
+      "groups": [
+        {
+          "id": "f24528ac-8b50-51ea-96fd-f8fd7ac56a66",
+          "name": "IT Group",
+          "members": [
+            "alice",
+            "david",
+            "peter",
+            "john"
+          ]
+        },
+        {
+          "id": "d7477b8e-5710-565c-bced-a5421402adfd",
+          "name": "HR Group",
+          "members": [
+            "mary",
+            "helen",
+            "sam"
+          ]
+        },
+        {
+          "id": "b732ff51-87ee-5f98-b363-030de4461b1b",
+          "name": "Finance Group",
+          "members": []
+        },
+        {
+          "id": "a85edab6-55c6-542f-a099-e2b61c857fae",
+          "name": "Operations Group",
+          "members": []
+        }
+      ]
+    },
+    {
+      "id": "3473066c-5cca-5f33-a348-9f6d4df399f5",
+      "code": "nova",
+      "name": "Nova Solutions",
+      "industry": "IT Consulting",
+      "timezone": "Asia/Hong_Kong",
+      "leavePolicy": {
+        "baseDays": 18,
+        "threeYearDays": 20,
+        "fiveYearDays": 23,
+        "maxDaysPerRequest": 10
+      },
+      "departments": [
+        {
+          "id": "9f3f0a6e-6cbe-5f42-ab54-3762e850fdad",
+          "code": "IT",
+          "name": "IT",
+          "managerEmployeeNo": "NOV-0017"
+        },
+        {
+          "id": "da53d144-32ef-5ccf-b9db-a5900cc4c087",
+          "code": "HR",
+          "name": "HR",
+          "managerEmployeeNo": "NOV-0015"
+        },
+        {
+          "id": "38f22a14-6c34-5cb0-a0bc-a89c547a827a",
+          "code": "FIN",
+          "name": "Finance",
+          "managerEmployeeNo": "NOV-0019"
+        },
+        {
+          "id": "f552e981-29a5-56be-ae41-2fa7575a0524",
+          "code": "OPS",
+          "name": "Operations",
+          "managerEmployeeNo": "NOV-0001"
+        }
+      ],
+      "groups": [
+        {
+          "id": "e70d1d6d-63b5-5133-98e5-44367fff0cc7",
+          "name": "IT Group",
+          "members": [
+            "tom",
+            "jack"
+          ]
+        },
+        {
+          "id": "b41f0975-aae8-5a97-a264-3c9222811642",
+          "name": "HR Group",
+          "members": [
+            "amy"
+          ]
+        },
+        {
+          "id": "8bca6699-8ee9-5057-b60b-c23b2c9d4edb",
+          "name": "Finance Group",
+          "members": []
+        },
+        {
+          "id": "a64d5203-614e-5ff2-a0f0-af30e4b7f418",
+          "name": "Operations Group",
+          "members": []
+        }
+      ]
+    }
+  ]
+}

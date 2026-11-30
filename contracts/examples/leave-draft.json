@@ -1,0 +1,16 @@
+{
+  "draftId": "5d2b1f9a-3c4e-4b7a-8d6f-1e2a3b4c5d6e",
+  "leaveType": "ANNUAL",
+  "startDate": "2026-11-30",
+  "endDate": "2026-12-02",
+  "validatedDays": 3,
+  "availableDaysBefore": 9,
+  "availableDaysAfter": 6,
+  "excludedDates": [],
+  "managerDisplayName": "Example Manager",
+  "balanceVersion": 4,
+  "draftVersion": 0,
+  "requiredConfirmation": true,
+  "expiresAt": "2026-12-01T10:00:00Z"
+}
+

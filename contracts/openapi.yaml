@@ -1,0 +1,3376 @@
+# PeopleMind AI - public REST API contract (OpenAPI 3.1). Source of truth for frontend and backend.
+openapi: 3.1.1
+info:
+  title: PeopleMind AI Public API
+  version: 1.0.0
+  description:
+    Contract-first REST API. Internal endpoints (/internal/v1, /internal/mcp) are NOT part of this public contract and
+    are never routed by Nginx; see mcp-tools.json and agent-job.schema.json.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: /api/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+  - name: Administration
+  - name: Knowledge
+  - name: Documents
+  - name: Chat
+  - name: Agent
+  - name: HR
+  - name: Approvals
+  - name: Reports
+  - name: Operations
+paths:
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Login with tenant code, username and password
+      operationId: login
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      security: []
+  /auth/me:
+    get:
+      tags:
+        - Auth
+      summary: Current identity, roles and permissions
+      operationId: me
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Identity"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /auth/logout:
+    post:
+      tags:
+        - Auth
+      summary: Revoke the current access token (jti deny-list until expiry)
+      operationId: logout
+      responses:
+        "204":
+          description: Token revoked
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /users:
+    get:
+      tags:
+        - Administration
+      summary: List users in the caller's tenant
+      operationId: listUsers
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/User"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+    post:
+      tags:
+        - Administration
+      summary: Create a user in the caller's tenant
+      operationId: createUser
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - userId
+                properties:
+                  userId:
+                    type: string
+                    format: uuid
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+  /users/{id}/roles:
+    patch:
+      tags:
+        - Administration
+      summary: Replace a user's roles
+      operationId: updateUserRoles
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - roleIds
+              properties:
+                roleIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  maxItems: 10
+  /users/{id}/status:
+    patch:
+      tags:
+        - Administration
+      summary: Enable or disable a user (own account cannot be disabled)
+      operationId: updateUserStatus
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - enabled
+              properties:
+                enabled:
+                  type: boolean
+  /roles:
+    get:
+      tags:
+        - Administration
+      summary: Roles of the caller's tenant
+      operationId: listRoles
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Role"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /groups:
+    get:
+      tags:
+        - Administration
+      summary: List groups
+      operationId: listGroups
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Group"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+    post:
+      tags:
+        - Administration
+      summary: Create group
+      operationId: createGroup
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - groupId
+                properties:
+                  groupId:
+                    type: string
+                    format: uuid
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+  /groups/{id}/members:
+    put:
+      tags:
+        - Administration
+      summary: Replace group members
+      operationId: replaceGroupMembers
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - userIds
+              properties:
+                userIds:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  maxItems: 500
+  /knowledge-bases:
+    get:
+      tags:
+        - Knowledge
+      summary: List authorized knowledge bases
+      operationId: listKnowledgeBases
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KnowledgeBase"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+    post:
+      tags:
+        - Knowledge
+      summary: Create knowledge base
+      operationId: createKnowledgeBase
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - knowledgeBaseId
+                properties:
+                  knowledgeBaseId:
+                    type: string
+                    format: uuid
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateKnowledgeBaseRequest"
+  /knowledge-bases/{id}/documents:
+    get:
+      tags:
+        - Knowledge
+      summary: List authorized documents of a knowledge base
+      operationId: listDocuments
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Document"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+  /documents:
+    post:
+      tags:
+        - Documents
+      summary: Upload a document (PDF, DOCX, MD, TXT; max 10 MB)
+      operationId: uploadDocument
+      responses:
+        "202":
+          description: Accepted; ingestion job queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadAccepted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          description: File too large (FILE_TOO_LARGE)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "415":
+          description: Unsupported or mismatching file type
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - file
+                - knowledgeBaseId
+              properties:
+                file:
+                  type: string
+                  format: binary
+                knowledgeBaseId:
+                  type: string
+                  format: uuid
+                aclMode:
+                  enum:
+                    - INHERIT
+                    - RESTRICTED
+                  default: INHERIT
+                title:
+                  type: string
+                  maxLength: 200
+                classification:
+                  $ref: "#/components/schemas/Classification"
+                  description: Defaults to the knowledge base classification; may not be lower
+  /documents/{id}:
+    get:
+      tags:
+        - Documents
+      summary: Document metadata and status
+      operationId: getDocument
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+    delete:
+      tags:
+        - Documents
+      summary: Soft-delete a document
+      operationId: deleteDocument
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - status
+                properties:
+                  status:
+                    const: DELETED
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+  /documents/{id}/versions:
+    post:
+      tags:
+        - Documents
+      summary: Upload a new document version
+      operationId: uploadDocumentVersion
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadAccepted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          description: File too large (FILE_TOO_LARGE)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "415":
+          description: Unsupported or mismatching file type
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                classification:
+                  $ref: "#/components/schemas/Classification"
+  /documents/{id}/download:
+    get:
+      tags:
+        - Documents
+      summary: Download active version (authorized)
+      operationId: downloadDocument
+      responses:
+        "200":
+          description: Active version as attachment (nosniff, CSP sandbox, no-store)
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: The document has no active version yet (DOCUMENT_NOT_READY)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+  /documents/{id}/grants:
+    post:
+      tags:
+        - Documents
+      summary: Grant document permission
+      operationId: createGrant
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - grantId
+                properties:
+                  grantId:
+                    type: string
+                    format: uuid
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantRequest"
+    get:
+      tags:
+        - Documents
+      summary: List document grants (MANAGE)
+      operationId: listGrants
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Grant"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+  /documents/{id}/grants/{grantId}:
+    delete:
+      tags:
+        - Documents
+      summary: Revoke grant (bumps tenant permission_version)
+      operationId: revokeGrant
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - status
+                properties:
+                  status:
+                    const: REVOKED
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: grantId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+  /conversations:
+    post:
+      tags:
+        - Chat
+      summary: Create conversation
+      operationId: createConversation
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - conversationId
+                  - expiresAt
+                properties:
+                  conversationId:
+                    type: string
+                    format: uuid
+                  expiresAt: &id002
+                    type: string
+                    format: date-time
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: []
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+    get:
+      tags:
+        - Chat
+      summary: Own, unexpired conversations
+      operationId: listConversations
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Conversation"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+  /conversations/{id}/messages:
+    get:
+      tags:
+        - Chat
+      summary: Authorized conversation history
+      operationId: listMessages
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Message"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+  /chat:
+    post:
+      tags:
+        - Chat
+      summary: Answer knowledge and own-balance queries, or dispatch leave and report jobs
+      description: >-
+        A single local CONFIDENTIAL model decision selects the route and optional tool with arguments. Knowledge questions continue through permission-aware RAG.
+        LEAVE_BALANCE selects get_leave_balance(year); LEAVE_STATUS selects get_leave_status(requestId). Java validates and executes one read synchronously using the verified JWT;
+        it shares the MCP tool contract and business read implementation but makes no MCP HTTP request and creates
+        no agent job. It returns ANSWERED, CLARIFICATION_REQUIRED, REFUSED or an error, with no jobId.
+        Invalid decisions fail closed without repair or a second tool-selection inference; missing parameters require clarification. LEAVE_APPLICATION creates an owned HR_AGENT job in the conversation.
+        REPORT_GENERATION and REPORT_STATUS create an owned REPORT_AGENT job. Report generation validates the
+        actor's report scope and completed-month period through existing MCP business services; missing or incomplete
+        periods require clarification. Report publication requires an assigned independent human approver.
+        Chat generation defaults to the whole tenant; explicit department or scope-identifier requests require
+        clarification and selection of an authorized department through the Reports form, never silent tenant expansion.
+        A completed event with outcome AGENT_JOB_CREATED and jobId means the job was queued, not that leave was submitted
+        or approved, or that a report was generated or published. Follow the job events and result; confirming a leave
+        draft uses the existing employee confirmation API. Report approval uses the existing human approval API.
+      operationId: chat
+      responses:
+        "200":
+          description:
+            Server-Sent Events stream; each event conforms to sse-event.schema.json and carries a monotonically increasing id. A heartbeat
+            SSE comment is sent every 15 s. Validation, ownership and model-policy errors are returned as problem+json before the stream starts;
+            later failures are an error event.
+          content:
+            text/event-stream:
+              schema:
+                $ref: ./sse-event.schema.json
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+          description: RATE_LIMITED or CHAT_IN_PROGRESS (one question per user at a time)
+        "503":
+          $ref: "#/components/responses/AiUnavailable"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+  /agent-jobs:
+    post:
+      tags:
+        - Agent
+      summary: Create HR or report agent job
+      operationId: createAgentJob
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - jobId
+                  - status
+                properties:
+                  jobId:
+                    type: string
+                    format: uuid
+                  status:
+                    $ref: "#/components/schemas/JobStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAgentJobRequest"
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+    get:
+      tags:
+        - Agent
+      summary: Own HR / report agent jobs, newest first (M7 Agent Tasks page)
+      operationId: listAgentJobs
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AgentJob"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      parameters:
+        - name: conversationId
+          in: query
+          required: false
+          description: Filter by an owned, unexpired conversation. Other users, tenants and expired conversations return 404.
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          description: Repeatable status filter
+          schema:
+            type: array
+            items:
+              $ref: "#/components/schemas/JobStatus"
+          style: form
+          explode: true
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+  /agent-jobs/{id}:
+    get:
+      tags:
+        - Agent
+      summary: Agent job status
+      operationId: getAgentJob
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentJob"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+  /agent-jobs/{id}/events:
+    get:
+      tags:
+        - Agent
+      summary: Replay + stream job events (authorized only)
+      operationId: streamAgentJobEvents
+      responses:
+        "200":
+          description: Server-Sent Events stream; each event conforms to sse-event.schema.json. Heartbeat every 15 s.
+          content:
+            text/event-stream:
+              schema:
+                $ref: ./sse-event.schema.json
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: Last-Event-ID
+          in: header
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+  /agent-jobs/{id}/cancel:
+    post:
+      tags:
+        - Agent
+      summary: Cancel job
+      operationId: cancelAgentJob
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - status
+                properties:
+                  status:
+                    $ref: "#/components/schemas/JobStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+  /hr/leave-balances/me:
+    get:
+      tags:
+        - HR
+      summary: Own leave balance
+      operationId: getMyLeaveBalance
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveBalance"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - name: year
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 2020
+            maximum: 2100
+  /hr/leave-requests:
+    get:
+      tags:
+        - HR
+      summary: Leave requests visible to caller
+      operationId: listLeaveRequests
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LeaveRequest"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/LeaveStatus"
+        - name: scope
+          in: query
+          required: false
+          description: "mine (default), team (MANAGER/HR_MANAGER: direct reports) or all (HR/HR_MANAGER)"
+          schema:
+            enum:
+              - mine
+              - team
+              - all
+            default: mine
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+  /hr/leave-requests/validate:
+    post:
+      tags:
+        - HR
+      summary: Validate a leave request without writing anything
+      operationId: validateLeaveRequest
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveValidation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      requestBody:
+        required: true
+        content: &id001
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeaveInput"
+  /hr/leave-drafts:
+    post:
+      tags:
+        - HR
+      summary: Create a validated leave draft (reserves nothing until confirmed)
+      operationId: createLeaveDraft
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaveRequest"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+      requestBody:
+        required: true
+        content: *id001
+  /hr/leave-drafts/{id}/confirm:
+    post:
+      tags:
+        - HR
+      summary: "Confirm a draft: manual drafts are submitted synchronously (200); agent drafts resume the HR job (202, M5)"
+      description:
+        The only way to confirm a draft - a chat message ("Yes", "批准") never confirms anything. An agent
+        draft additionally needs its job in WAITING_USER_CONFIRMATION; the confirmation is bound to the draft version
+        and a content hash, and the HR job submits it through the controlled SUBMIT_LEAVE action (ADR-017).
+      operationId: confirmLeaveDraft
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - requestId
+                  - status
+                  - version
+                properties:
+                  requestId:
+                    type: string
+                    format: uuid
+                  status:
+                    $ref: "#/components/schemas/LeaveStatus"
+                  version:
+                    type: integer
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - jobId
+                properties:
+                  jobId:
+                    type: string
+                    format: uuid
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - version
+                - idempotencyKey
+              properties:
+                version:
+                  type: integer
+                idempotencyKey:
+                  type: string
+                  format: uuid
+  /hr/leave-requests/{id}/cancel:
+    post:
+      tags:
+        - HR
+      summary: Cancel own pending request
+      operationId: cancelLeaveRequest
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - status
+                  - version
+                properties:
+                  status:
+                    $ref: "#/components/schemas/LeaveStatus"
+                  version:
+                    type: integer
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - version
+              properties:
+                version:
+                  type: integer
+  /hr/employees/me:
+    get:
+      tags:
+        - HR
+      summary: Caller's own employee record
+      operationId: getMyEmployee
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /hr/employees:
+    get:
+      tags:
+        - HR
+      summary: Employee directory (HR / HR_MANAGER only)
+      operationId: listEmployees
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Employee"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      parameters:
+        - name: departmentCode
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Z]{2,16}$
+        - name: status
+          in: query
+          required: false
+          schema:
+            enum:
+              - ACTIVE
+              - TERMINATED
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+  /approvals:
+    get:
+      tags:
+        - Approvals
+      summary: Approvals assigned to caller
+      operationId: listApprovals
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Approval"
+                maxItems: 200
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            enum:
+              - PENDING
+              - APPROVED
+              - REJECTED
+              - EXPIRED
+              - CANCELLED
+      description: Returns at most 200 approvals assigned to the caller, newest first (no paging in the MVP).
+  /approvals/{id}/decide:
+    post:
+      tags:
+        - Approvals
+      summary: Approve or reject (human only; self-approval forbidden)
+      operationId: decideApproval
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Approval"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - decision
+                - version
+              properties:
+                decision:
+                  enum:
+                    - APPROVE
+                    - REJECT
+                reason:
+                  type: string
+                  maxLength: 500
+                version:
+                  type: integer
+  /reports:
+    post:
+      tags:
+        - Reports
+      summary: Request report generation
+      operationId: createReport
+      description: |
+        Creates the report (QUEUED) and its REPORT_AGENT job (intent REPORT_GENERATION).
+        A tenant report (no departmentId) needs HR_MANAGER; a department report needs HR_MANAGER or MANAGER of that
+        department; HR officers and employees get 403 REPORT_NOT_PERMITTED. The period must be a completed month
+        (422 PERIOD_NOT_COMPLETE). All numbers come from SQL aggregation and are frozen in an immutable metric
+        snapshot; the LLM only writes the narrative, which is validated against the snapshot. Publication needs an
+        independent HR Manager approval (POST /approvals/{id}/decide). The Idempotency-Key makes retries return the
+        same report and job.
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - reportId
+                  - jobId
+                properties:
+                  reportId:
+                    type: string
+                    format: uuid
+                  jobId:
+                    type: string
+                    format: uuid
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - template
+                - period
+              properties:
+                template:
+                  const: HR_MONTHLY
+                period:
+                  type: string
+                  pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+                departmentId:
+                  type: string
+                  format: uuid
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+    get:
+      tags:
+        - Reports
+      summary: Authorized reports
+      operationId: listReports
+      description:
+        Reports the caller created or must approve, plus PUBLISHED reports of the caller's scope (all for
+        HR_MANAGER, own departments for MANAGER). Other tenants' reports are never listed.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ReportListItem"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+  /reports/scopes:
+    get:
+      tags:
+        - Reports
+      summary: Report scopes the caller may generate
+      operationId: listReportScopes
+      description:
+        Drives the Reports page department filter. HR Manager - tenant plus every department; Manager -
+        only departments they currently manage; anyone else - none. The same rule is enforced again by POST /reports.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [tenant, departments]
+                properties:
+                  tenant:
+                    type: boolean
+                  departments:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, code, name]
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        code:
+                          type: string
+                        name:
+                          type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /reports/{id}:
+    get:
+      tags:
+        - Reports
+      summary: Report with metrics, summary and sources
+      operationId: getReport
+      description:
+        Same visibility as the list; anything else (including another tenant's report) is 404. Sources
+        the caller may not read are omitted.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: ./report.schema.json
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+  /reports/{id}/download:
+    get:
+      tags:
+        - Reports
+      summary: Published report PDF
+      operationId: downloadReport
+      description:
+        The PDF of the published version (rendered by the Java export worker after publication).
+        404 when the report is not visible to the caller, 409 REPORT_PDF_NOT_READY until the PDF exists.
+      responses:
+        "200":
+          description: PDF
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+  /notifications:
+    get:
+      tags:
+        - Operations
+      summary: Application inbox
+      operationId: listNotifications
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                  - unreadCount
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Notification"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+                  unreadCount:
+                    type: integer
+                    minimum: 0
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: unreadOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+  /notifications/{id}/read:
+    patch:
+      tags:
+        - Operations
+      summary: Mark notification read
+      operationId: markNotificationRead
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+  /audit-logs:
+    get:
+      tags:
+        - Operations
+      summary: Authorized audit records
+      operationId: listAuditLogs
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AuditLog"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[A-Z_]{2,64}$
+        - name: result
+          in: query
+          required: false
+          schema:
+            enum:
+              - SUCCESS
+              - DENIED
+              - FAILURE
+  /audit-logs/summary:
+    get:
+      tags:
+        - Operations
+      summary: Audit summary of the own tenant (Admin, M7)
+      operationId: getAuditSummary
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - days
+                  - total
+                  - byResult
+                  - topActions
+                properties:
+                  days:
+                    type: integer
+                  total:
+                    type: integer
+                  byResult:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                  topActions:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - action
+                        - result
+                        - count
+                      properties:
+                        action:
+                          type: string
+                        result:
+                          type: string
+                        count:
+                          type: integer
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 90
+            default: 7
+  /outbox-events:
+    get:
+      tags:
+        - Operations
+      summary: Outbox delivery state of the own tenant (Admin, M7); identifiers and error codes only
+      operationId: listOutboxEvents
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                  - page
+                  - size
+                  - totalElements
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/OutboxEventStatus"
+                  page:
+                    type: integer
+                  size:
+                    type: integer
+                  totalElements:
+                    type: integer
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            enum:
+              - PENDING
+              - IN_FLIGHT
+              - DELIVERED
+              - FAILED
+              - DEAD_LETTER
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+  /outbox-events/{id}/redeliver:
+    post:
+      tags:
+        - Operations
+      summary: Redeliver a DEAD_LETTER outbox event (Admin operator, spec 6.11)
+      operationId: redeliverOutboxEvent
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                  - deliveryStatus
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  deliveryStatus:
+                    const: PENDING
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+  /model-policies:
+    get:
+      tags:
+        - Operations
+      summary: View model policy
+      operationId: getModelPolicies
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModelPolicy"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    put:
+      tags:
+        - Operations
+      summary: Update model policy (Admin)
+      operationId: updateModelPolicies
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModelPolicy"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/BusinessValidation"
+      description:
+        Only PUBLIC may allow LOCAL_OR_CLOUD / CLOUD_IF_ALLOWED (a database check
+        constraint); any other classification answers 422 LOCAL_ONLY_CLASSIFICATION. `version` is the optimistic
+        lock of each row (-1 creates a missing row).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              minItems: 1
+              maxItems: 4
+              items:
+                $ref: "#/components/schemas/ModelPolicy"
+  /ai-usage:
+    get:
+      tags:
+        - Operations
+      summary: Aggregated token and cost metrics of the caller's tenant (ADMIN; business dates, window <= 366 days)
+      operationId: getAiUsage
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiUsage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      parameters:
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+  /evaluation/retrieval:
+    post:
+      tags:
+        - Operations
+      summary:
+        Retrieval-ranking probe for the A/B/C benchmark (M3). Disabled (404) unless EVALUATION_API_ENABLED=true. Runs the configured
+        RAG_STRATEGY as the caller (same corpus, ACL and tenant isolation as /chat), calls no chat model and returns ranking metadata only,
+        never chunk text.
+      operationId: evaluateRetrieval
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - query
+              properties:
+                query:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RetrievalProbeResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+          description: EVALUATION_BUSY (one probe in flight per user, two in total)
+  /evaluation-runs:
+    get:
+      tags:
+        - Operations
+      summary: Benchmark history, newest 50 runs (ADMIN; aggregate numeric metrics only)
+      operationId: listEvaluationRuns
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EvaluationRun"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /documents/{id}/versions/{versionId}/chunks/{chunkIndex}:
+    get:
+      tags:
+        - Documents
+      summary: Cited source chunk of the active READY version (READ); other versions return 404 SOURCE_NOT_AVAILABLE
+      operationId: getChunkSource
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChunkSource"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: versionId
+          in: path
+          required: true
+          schema: &id003
+            type: string
+            format: uuid
+        - name: chunkIndex
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 0
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT (RS256, aud=peoplemind-web)
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Invalid or expired identity
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Operation not permitted
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Resource does not exist or is not authorized
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: Version or duplicate conflict
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    BusinessValidation:
+      description: Business validation failed
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    RateLimited:
+      description: Rate limit exceeded
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    AiUnavailable:
+      description: Required AI service unavailable
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details with safe errorCode and traceId. No stack traces or other-tenant identifiers.
+      required:
+        - type
+        - title
+        - status
+        - errorCode
+        - traceId
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errorCode:
+          type: string
+          pattern: ^[A-Z_]{3,64}$
+        traceId:
+          type: string
+        violations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - field
+              - code
+            properties:
+              field:
+                type: string
+              code:
+                type: string
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - tenantCode
+        - username
+        - password
+      properties:
+        tenantCode:
+          type: string
+          pattern: ^[A-Za-z][A-Za-z0-9-]{1,19}$
+        username:
+          type: string
+          minLength: 1
+          maxLength: 100
+        password:
+          type: string
+          minLength: 1
+          maxLength: 200
+          format: password
+    LoginResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - accessToken
+        - tokenType
+        - expiresIn
+        - user
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          const: Bearer
+        expiresIn:
+          type: integer
+        user:
+          $ref: "#/components/schemas/Identity"
+    Identity:
+      type: object
+      additionalProperties: false
+      required:
+        - userId
+        - tenantId
+        - tenantCode
+        - username
+        - displayName
+        - roles
+        - permissions
+      properties:
+        userId:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+          format: uuid
+        tenantCode:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        employeeId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleCode"
+        permissions:
+          type: array
+          items:
+            type: string
+    RoleCode:
+      enum:
+        - EMPLOYEE
+        - MANAGER
+        - HR
+        - HR_MANAGER
+        - ADMIN
+        - REPORT_SCHEDULER
+    User:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - username
+        - displayName
+        - enabled
+        - roles
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        displayName:
+          type: string
+        enabled:
+          type: boolean
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleCode"
+    CreateUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+        - password
+        - displayName
+        - roles
+      properties:
+        username:
+          type: string
+          pattern: ^[a-z0-9._-]{3,50}$
+        password:
+          type: string
+          minLength: 12
+          maxLength: 200
+          format: password
+        displayName:
+          type: string
+          maxLength: 120
+          minLength: 1
+          pattern: \S
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleCode"
+          minItems: 1
+    Group:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - memberCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        memberCount:
+          type: integer
+    Classification:
+      enum:
+        - PUBLIC
+        - INTERNAL
+        - CONFIDENTIAL
+        - RESTRICTED
+    KnowledgeBase:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - visibility
+        - classification
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        visibility:
+          enum:
+            - TENANT
+            - RESTRICTED
+        classification:
+          $ref: "#/components/schemas/Classification"
+        description:
+          type:
+            - string
+            - "null"
+          maxLength: 1000
+        permission:
+          enum:
+            - READ
+            - WRITE
+            - MANAGE
+          description: Effective permission of the caller
+        createdAt: *id002
+    CreateKnowledgeBaseRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - visibility
+        - classification
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+        visibility:
+          enum:
+            - TENANT
+            - RESTRICTED
+        classification:
+          $ref: "#/components/schemas/Classification"
+    Document:
+      type: object
+      additionalProperties: false
+      description: List items carry classification / activeVersionNumber; GET /documents/{id} adds versions.
+      required:
+        - id
+        - knowledgeBaseId
+        - title
+        - aclMode
+        - status
+      properties:
+        id: *id003
+        knowledgeBaseId: *id003
+        title:
+          type: string
+          maxLength: 200
+        aclMode:
+          enum:
+            - INHERIT
+            - RESTRICTED
+        status:
+          $ref: "#/components/schemas/DocumentStatus"
+        classification:
+          $ref: "#/components/schemas/Classification"
+        activeVersionId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        activeVersionNumber:
+          type:
+            - integer
+            - "null"
+        permission:
+          enum:
+            - READ
+            - WRITE
+            - MANAGE
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentVersion"
+        createdAt: *id002
+        updatedAt: *id002
+    GrantRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - principalType
+        - principalId
+        - permission
+      properties:
+        principalType:
+          enum:
+            - USER
+            - ROLE
+            - GROUP
+            - TENANT_MEMBER
+        principalId:
+          type: string
+          format: uuid
+        permission:
+          enum:
+            - READ
+            - WRITE
+            - MANAGE
+    Message:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - role
+        - content
+        - hidden
+        - citations
+        - createdAt
+      description:
+        An assistant answer whose cited document is no longer readable or no longer the active version is returned with hidden=true,
+        a fixed placeholder content and no citations.
+      properties:
+        id: *id003
+        role:
+          enum:
+            - USER
+            - ASSISTANT
+        content:
+          type: string
+          maxLength: 20000
+        hidden:
+          type: boolean
+        citations:
+          type: array
+          items:
+            $ref: ./sse-event.schema.json#/$defs/citation
+        createdAt: *id002
+    ChatRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - message
+      properties:
+        conversationId:
+          type: string
+          format: uuid
+          description: Omit to start a new conversation (title = start of the message).
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          description: At most 2000 Unicode code points
+        modelPreference:
+          enum:
+            - AUTO
+            - LOCAL
+            - CLOUD
+          default: AUTO
+    JobStatus:
+      enum:
+        - QUEUED
+        - RUNNING
+        - WAITING_USER_CONFIRMATION
+        - WAITING_APPROVAL
+        - RESUMING
+        - SUCCEEDED
+        - FAILED
+        - CANCELLED
+        - EXPIRED
+    CreateAgentJobRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - intent
+        - message
+      properties:
+        conversationId:
+          type: string
+          format: uuid
+        intent:
+          enum:
+            - LEAVE_BALANCE
+            - LEAVE_APPLICATION
+            - LEAVE_STATUS
+            - REPORT_GENERATION
+            - REPORT_STATUS
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    AgentJob:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - jobType
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        jobType:
+          enum:
+            - HR_AGENT
+            - REPORT_AGENT
+        status:
+          $ref: "#/components/schemas/JobStatus"
+        intent:
+          type:
+            - string
+            - "null"
+        resultRef:
+          type:
+            - string
+            - "null"
+        errorCode:
+          type:
+            - string
+            - "null"
+        result:
+          description:
+            Verified agent result - the final result of a SUCCEEDED job, or the pending draft / submitted
+            request while the job is WAITING_USER_CONFIRMATION / WAITING_APPROVAL (M5, ADR-017); null otherwise.
+            Numbers are re-checked by the backend.
+          oneOf:
+            - type: "null"
+            - $ref: ./agent-result.schema.json
+        waitExpiresAt:
+          description: When a WAITING_* job expires without a business operation (at most 7 days); null otherwise
+          type:
+            - string
+            - "null"
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        traceId:
+          description: W3C trace id of the request that created the job (M7 Agent Tasks page)
+          type:
+            - string
+            - "null"
+          pattern: ^[0-9a-f]{32}$
+    LeaveStatus:
+      enum:
+        - DRAFT
+        - PENDING_APPROVAL
+        - APPROVED
+        - REJECTED
+        - CANCELLED
+    LeaveBalance:
+      type: object
+      additionalProperties: false
+      required:
+        - year
+        - entitlementDays
+        - approvedDays
+        - reservedDays
+        - availableDays
+        - version
+      properties:
+        year:
+          type: integer
+        entitlementDays:
+          type: number
+        approvedDays:
+          type: number
+        reservedDays:
+          type: number
+        availableDays:
+          type: number
+        version:
+          type: integer
+    LeaveRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - employeeId
+        - leaveType
+        - startDate
+        - endDate
+        - workingDays
+        - status
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeId:
+          type: string
+          format: uuid
+        employeeName:
+          type: string
+        leaveType:
+          const: ANNUAL
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        workingDays:
+          type: number
+        status:
+          $ref: "#/components/schemas/LeaveStatus"
+        decisionReason:
+          type:
+            - string
+            - "null"
+        version:
+          type: integer
+    Approval:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - resourceType
+        - resourceId
+        - resourceVersion
+        - status
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        resourceType:
+          enum:
+            - LEAVE_REQUEST
+            - REPORT
+        resourceId:
+          type: string
+          format: uuid
+        resourceVersion:
+          type: integer
+        requestedBy:
+          type: string
+          format: uuid
+        summary:
+          type: string
+        status:
+          enum:
+            - PENDING
+            - APPROVED
+            - REJECTED
+            - EXPIRED
+            - CANCELLED
+        decisionAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        version:
+          type: integer
+    ReportListItem:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - period
+        - status
+        - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        templateCode:
+          const: HR_MONTHLY
+        period:
+          type: string
+          pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+        status:
+          $ref: ./report.schema.json#/properties/status
+        version:
+          type: integer
+        scopeType:
+          enum:
+            - TENANT
+            - DEPARTMENT
+        departmentId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        origin:
+          enum:
+            - USER
+            - CHAT
+            - SCHEDULE
+        versionNumber:
+          type: integer
+          minimum: 0
+        pdfAvailable:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    Notification:
+      type: object
+      additionalProperties: false
+      description:
+        Application inbox entry created by n8n WF-01 / WF-02 through the internal Workflow Notification
+        Delivery endpoint. `type` is the outbox event type; the title is a fixed server-side text.
+      required:
+        - id
+        - type
+        - resourceId
+        - title
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        resourceType:
+          type:
+            - string
+            - "null"
+          enum:
+            - LEAVE_REQUEST
+            - REPORT
+            - null
+        resourceId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+        readAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+    AuditLog:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - actorId
+        - action
+        - resourceType
+        - result
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        actorId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        actorType:
+          enum:
+            - USER
+            - AGENT
+            - SERVICE
+            - SYSTEM
+            - ANONYMOUS
+        action:
+          type: string
+        resourceType:
+          type:
+            - string
+            - "null"
+        resourceId:
+          type:
+            - string
+            - "null"
+        result:
+          enum:
+            - SUCCESS
+            - DENIED
+            - FAILURE
+        errorCode:
+          type:
+            - string
+            - "null"
+        traceId:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+    ModelPolicy:
+      type: object
+      additionalProperties: false
+      required:
+        - classification
+        - allowedProvider
+        - fallbackPolicy
+      properties:
+        classification:
+          $ref: "#/components/schemas/Classification"
+        allowedProvider:
+          enum:
+            - LOCAL
+            - LOCAL_OR_CLOUD
+        fallbackPolicy:
+          enum:
+            - DENY
+            - CLOUD_IF_ALLOWED
+        version:
+          type: integer
+          minimum: -1
+          description: Optimistic lock; -1 = no row yet (the router's fail-closed default applies)
+        updatedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+    OutboxEventStatus:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - eventType
+        - aggregateType
+        - aggregateId
+        - deliveryStatus
+        - attemptCount
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        eventType:
+          type: string
+        aggregateType:
+          type: string
+        aggregateId:
+          type: string
+          format: uuid
+        deliveryStatus:
+          enum:
+            - PENDING
+            - IN_FLIGHT
+            - DELIVERED
+            - FAILED
+            - DEAD_LETTER
+        attemptCount:
+          type: integer
+          minimum: 0
+          maximum: 5
+        nextAttemptAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        lastErrorCode:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+        deliveredAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+    AiUsage:
+      type: object
+      additionalProperties: false
+      required:
+        - totalRequests
+        - inputTokens
+        - outputTokens
+        - estimatedCostUsd
+        - byModel
+      properties:
+        totalRequests:
+          type: integer
+        inputTokens:
+          type: integer
+        outputTokens:
+          type: integer
+        estimatedCostUsd:
+          type: number
+        byModel:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - modelId
+              - requests
+              - inputTokens
+              - outputTokens
+              - p95DurationMs
+            properties:
+              modelId:
+                type: string
+              requests:
+                type: integer
+              inputTokens:
+                type: integer
+              outputTokens:
+                type: integer
+              p95DurationMs:
+                type: integer
+    RetrievalProbeResult:
+      type: object
+      additionalProperties: false
+      required:
+        - strategy
+        - degraded
+        - authorizedCandidates
+        - selectedCount
+        - timingsMs
+        - results
+      properties:
+        strategy:
+          enum:
+            - dense
+            - hybrid
+            - hybrid_rerank
+        degraded:
+          type: array
+          items:
+            enum:
+              - DENSE_UNAVAILABLE
+              - RERANKER_UNAVAILABLE
+        authorizedCandidates:
+          type: integer
+          minimum: 0
+        selectedCount:
+          type: integer
+          minimum: 0
+        timingsMs:
+          type: object
+          additionalProperties:
+            type: integer
+        results:
+          type: array
+          maxItems: 40
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              - rank
+              - documentId
+              - documentVersionId
+              - chunkIndex
+              - title
+              - selected
+            properties:
+              rank:
+                type: integer
+                minimum: 1
+              documentId:
+                type: string
+                format: uuid
+              documentVersionId:
+                type: string
+                format: uuid
+              chunkIndex:
+                type: integer
+                minimum: 0
+              title:
+                type: string
+              denseRank:
+                type:
+                  - integer
+                  - "null"
+              lexicalRank:
+                type:
+                  - integer
+                  - "null"
+              fusedScore:
+                type:
+                  - number
+                  - "null"
+              rerankScore:
+                type:
+                  - number
+                  - "null"
+              selected:
+                type: boolean
+                description: true for the chunks that would be sent to the model (final top-k after threshold, de-duplication and budget)
+    EvaluationRun:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - datasetVersion
+        - datasetSplit
+        - status
+        - modelId
+        - retrievalStrategy
+        - startedAt
+        - metrics
+      properties:
+        id:
+          type: string
+          format: uuid
+        datasetVersion:
+          type: string
+        datasetSplit:
+          enum:
+            - DEVELOPMENT
+            - TEST
+            - ALL
+        status:
+          enum:
+            - RUNNING
+            - COMPLETED
+            - FAILED
+        modelId:
+          type: string
+        retrievalStrategy:
+          enum:
+            - dense
+            - hybrid
+            - hybrid_rerank
+        startedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        metrics:
+          type: object
+          additionalProperties:
+            type: number
+    Role:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - code
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          $ref: "#/components/schemas/RoleCode"
+        name:
+          type: string
+    LeaveInput:
+      type: object
+      additionalProperties: false
+      required:
+        - leaveType
+        - startDate
+        - endDate
+      properties:
+        leaveType:
+          const: ANNUAL
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+    LeaveValidation:
+      type: object
+      additionalProperties: false
+      required:
+        - valid
+        - workingDays
+        - violations
+      properties:
+        valid:
+          type: boolean
+        workingDays:
+          type: integer
+        availableDays:
+          type:
+            - integer
+            - "null"
+        remainingDaysAfter:
+          type:
+            - integer
+            - "null"
+        violations:
+          type: array
+          items:
+            type: string
+    Employee:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - employeeNo
+        - fullName
+        - departmentCode
+        - hireDate
+        - status
+      properties:
+        id:
+          type: string
+          format: uuid
+        employeeNo:
+          type: string
+        fullName:
+          type: string
+        departmentCode:
+          type: string
+        departmentName:
+          type: string
+        managerId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        managerName:
+          type:
+            - string
+            - "null"
+        hireDate:
+          type: string
+          format: date
+        terminationDate:
+          type:
+            - string
+            - "null"
+          format: date
+        status:
+          enum:
+            - ACTIVE
+            - TERMINATED
+    DocumentStatus:
+      enum:
+        - UPLOADED
+        - QUEUED
+        - PROCESSING
+        - READY
+        - FAILED
+        - OCR_REQUIRED
+        - DELETED
+    DocumentVersion:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - versionNumber
+        - status
+        - active
+        - createdAt
+      properties:
+        id: *id003
+        versionNumber:
+          type: integer
+          minimum: 1
+        status:
+          enum:
+            - UPLOADED
+            - QUEUED
+            - PROCESSING
+            - READY
+            - FAILED
+            - OCR_REQUIRED
+            - SUPERSEDED
+        errorCode:
+          type:
+            - string
+            - "null"
+        originalFilename:
+          type: string
+          maxLength: 255
+        mimeType:
+          type: string
+        sizeBytes:
+          type: integer
+          minimum: 0
+        classification:
+          $ref: "#/components/schemas/Classification"
+        language:
+          type:
+            - string
+            - "null"
+        pageCount:
+          type:
+            - integer
+            - "null"
+        chunkCount:
+          type:
+            - integer
+            - "null"
+        active:
+          type: boolean
+        createdAt: *id002
+        indexedAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+    Grant:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - principalType
+        - principalId
+        - permission
+      properties:
+        id: *id003
+        principalType:
+          enum:
+            - USER
+            - ROLE
+            - GROUP
+            - TENANT_MEMBER
+        principalId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        permission:
+          enum:
+            - READ
+            - WRITE
+            - MANAGE
+    ChunkSource:
+      type: object
+      additionalProperties: false
+      required:
+        - documentId
+        - documentTitle
+        - versionId
+        - versionNumber
+        - chunkIndex
+        - text
+      properties:
+        documentId: *id003
+        documentTitle:
+          type: string
+        versionId: *id003
+        versionNumber:
+          type: integer
+        chunkIndex:
+          type: integer
+          minimum: 0
+        pageNumber:
+          type:
+            - integer
+            - "null"
+        sectionPath:
+          type:
+            - string
+            - "null"
+        language:
+          type:
+            - string
+            - "null"
+        text:
+          type: string
+    Conversation:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - title
+        - createdAt
+        - expiresAt
+      properties:
+        id: *id003
+        title:
+          type: string
+          maxLength: 200
+        createdAt: *id002
+        updatedAt: *id002
+        expiresAt: *id002
+    UploadAccepted:
+      type: object
+      additionalProperties: false
+      required:
+        - documentId
+        - versionId
+        - jobId
+        - status
+      properties:
+        documentId: *id003
+        versionId: *id003
+        jobId: *id003
+        status:
+          const: QUEUED

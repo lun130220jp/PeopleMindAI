@@ -1,0 +1,28 @@
+%% HR leave agent job + leave request lifecycle .
+stateDiagram-v2
+  [*] --> QUEUED: POST /agent-jobs (Idempotency-Key)
+  QUEUED --> RUNNING: worker claim (lease 180 s, execution_version++)
+  RUNNING --> RUNNING: heartbeat 30 s
+  RUNNING --> QUEUED: lease expired (attempt < 3)
+  RUNNING --> FAILED: attempts exhausted / validation failed
+  RUNNING --> DraftPrepared: MCP validate_leave_request + prepare_leave_draft
+  state DraftPrepared {
+    [*] --> DRAFT
+  }
+  DraftPrepared --> WAITING_USER_CONFIRMATION: checkpoint + interrupt
+  WAITING_USER_CONFIRMATION --> RESUMING: user confirms (version, idempotencyKey)
+  WAITING_USER_CONFIRMATION --> CANCELLED: user cancels (draft CANCELLED)
+  WAITING_USER_CONFIRMATION --> EXPIRED: 7 days without decision
+  RESUMING --> FAILED: identity / permission / balance version changed
+  RESUMING --> Submitted: deterministic finalization (transaction + idempotency)
+  state Submitted {
+    [*] --> PENDING_APPROVAL: days reserved, outbox LEAVE_SUBMITTED
+    PENDING_APPROVAL --> APPROVED: direct manager approves (no self-approval)
+    PENDING_APPROVAL --> REJECTED: manager rejects (reservation released)
+    PENDING_APPROVAL --> LEAVE_CANCELLED: applicant cancels (reservation released)
+  }
+  Submitted --> SUCCEEDED: job completed
+  SUCCEEDED --> [*]
+  FAILED --> [*]
+  CANCELLED --> [*]
+  EXPIRED --> [*]

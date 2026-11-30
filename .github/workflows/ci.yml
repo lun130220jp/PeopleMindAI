@@ -1,0 +1,172 @@
+# PeopleMind AI - pull request build and test ("GitHub Actions CI: PR build and test passed").
+# Deterministic suites only: unit + integration tests (Testcontainers), no live model calls. Real-model quality is
+# measured by `make evaluate` / `make rag-check` (docs/evaluation-report.md), never replaced by stubs here.
+# Every third-party action is pinned to a full commit SHA (tag in the comment); tool versions are pinned too.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main, computer-work]
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  UV_VERSION: "0.13.4"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  contracts-and-tooling:
+    name: contracts, dataset, scripts, k8s manifest policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "${{ env.UV_VERSION }}", enable-cache: false }
+      - name: Contracts (OpenAPI, JSON Schemas, MCP tools)
+        run: bash scripts/validate-contracts.sh
+      - name: Synthetic dataset reproducible from the generator (seed 42)
+        run: python3 data/generator/generate.py --check
+      - name: Shell syntax
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+      - name: actionlint 1.7.12 (pinned, sha256-verified; shellcheck of run blocks via the runner's shellcheck)
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/al.tgz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  /tmp/al.tgz" | sha256sum -c -
+          tar -xzf /tmp/al.tgz -C /tmp actionlint
+          /tmp/actionlint .github/workflows/*.yml
+      - name: Ruff (scripts, evaluations)
+        run: uvx ruff@0.17.6 check scripts evaluations
+      - name: Render the Kind overlay (validation address 192.0.2.10, RFC 5737)
+        run: bash scripts/k8s-render.sh --ollama-ip 192.0.2.10
+      - name: Evaluation scoring + Kubernetes tooling unit tests
+        run: >-
+          uv run --no-project --python "$PYTHON_VERSION" --with pytest==9.2.0 --with pyyaml==6.0.4
+          --with jsonschema==4.26.0 --with referencing==0.37.0 --with rfc3339-validator==0.1.4 --with pypdf==6.1.1
+          python -m pytest -v evaluations/metrics/test_scoring.py scripts/tests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rendered-k8s-manifests
+          path: infrastructure/kubernetes/overlays/local/.generated/peoplemind.yaml
+          retention-days: 14
+
+  backend:
+    name: backend (Java 21, unit + Testcontainers integration, JaCoCo)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21.0.13", cache: maven }
+      - name: mvnw verify
+        working-directory: backend
+        run: ./mvnw -B -ntp verify
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-test-reports
+          path: |
+            backend/target/surefire-reports/*.txt
+            backend/target/failsafe-reports/*.txt
+            backend/target/site/jacoco/jacoco.csv
+          retention-days: 14
+
+  agent-service:
+    name: agent-service (Python 3.12, pytest + coverage gate 75%, ruff)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults: { run: { working-directory: agent-service } }
+    services:
+      postgres:
+        # throwaway checkpoint database for tests/integration (same version as compose.yaml)
+        image: postgres:17.12-alpine
+        env:
+          {
+            POSTGRES_USER: checkpoint,
+            POSTGRES_PASSWORD: ci-only-not-a-secret,
+            POSTGRES_DB: checkpoint,
+          }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U checkpoint -d checkpoint" --health-interval 5s --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with: { version: "${{ env.UV_VERSION }}", enable-cache: false }
+      - name: ruff
+        run: uv run --frozen ruff check app tests
+      - name: ruff format (audit AUD-E5)
+        run: uv run --frozen ruff format --check app tests
+      - name: pytest (unit; live tests need the running stack and are not collected here)
+        run: uv run --frozen pytest tests/unit --cov=app --cov-report=term --cov-fail-under=75
+      - name: pytest (integration; real PostgreSQL checkpointer, audit AUD-E2)
+        env:
+          CHECKPOINT_TEST_DSN: postgresql://checkpoint:ci-only-not-a-secret@127.0.0.1:5432/checkpoint
+        run: uv run --frozen pytest -m integration tests/integration
+
+  frontend:
+    name: frontend (typecheck, lint, unit tests, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          {
+            node-version: "24.22.3",
+            cache: npm,
+            cache-dependency-path: frontend/package-lock.json,
+          }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  images:
+    name: container images build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Free disk (preinstalled SDKs not used by this repo)
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup && df -h /
+      - name: Build backend, agent-service, frontend, ollama
+        run: |
+          set -euo pipefail
+          for spec in backend:backend agent-service:agent-service frontend:frontend; do
+            dir="${spec%%:*}"; name="${spec##*:}"
+            docker build --build-context certs=infrastructure/certs -t "peoplemind/$name:0.1.0" "$dir"
+          done
+          docker build --build-context certs=infrastructure/certs -t peoplemind/ollama-cpu:0.40.17 infrastructure/ollama
+          docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep peoplemind
+
+  k8s-validate:
+    name: Kubernetes manifests - server-side dry-run on Kind
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Kind cluster (pinned kind + node image)
+        run: |
+          bash -c 'source scripts/lib.sh; source scripts/k8s-tools.sh; k8s_tools_install'
+          .tools/bin/kind create cluster --config infrastructure/kubernetes/overlays/local/kind-config.yaml --wait 180s
+      - name: Render + server-side dry-run (API schema, admission incl. Pod Security baseline)
+        run: |
+          set -euo pipefail
+          export PATH="$PWD/.tools/bin:$PATH"
+          bash scripts/k8s-render.sh --ollama-ip 192.0.2.10
+          F=infrastructure/kubernetes/overlays/local/.generated/peoplemind.yaml
+          kubectl apply --server-side -f "$F" -l peoplemind.ai/phase=namespace
+          kubectl apply --server-side --dry-run=server -f "$F" 2>&1 | tee k8s-dry-run.txt
+          ! grep -qi "error" k8s-dry-run.txt
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: k8s-dry-run, path: k8s-dry-run.txt, retention-days: 14 }

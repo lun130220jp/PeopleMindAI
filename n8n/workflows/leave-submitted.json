@@ -1,0 +1,87 @@
+{
+  "id": "pmLeaveSubmit01",
+  "name": "WF-01 Leave Submitted - Notify Approver",
+  "active": false,
+  "nodes": [
+    {
+      "id": "4c2e8a10-1d3f-4b6a-9e70-0a1b2c3d0101",
+      "name": "PeopleMind Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7a3c1d20-5b6e-4f71-9c02-2e4d6f8a0101",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pm-leave-submitted",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pmWebhookAuth001",
+          "name": "PeopleMind Webhook Secret"
+        }
+      }
+    },
+    {
+      "id": "4c2e8a10-1d3f-4b6a-9e70-0a1b2c3d0102",
+      "name": "Create In-App Notifications",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8080/internal/v1/workflow/notifications",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "={{ JSON.stringify(/^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$/.test($json.headers.traceparent ?? '') ? { traceparent: $json.headers.traceparent } : {}) }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tenantId: $json.body.tenantId, eventId: $json.body.eventId, eventType: $json.body.eventType, audience: 'APPROVER' }) }}",
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "neverError": false
+            }
+          }
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pmBackendSvc0001",
+          "name": "PeopleMind Backend Service Credential"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "PeopleMind Event Webhook": {
+      "main": [
+        [
+          {
+            "node": "Create In-App Notifications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Hong_Kong",
+    "saveDataSuccessExecution": "none"
+  },
+  "pinData": {}
+}

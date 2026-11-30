@@ -1,0 +1,227 @@
+# Least-privilege network segmentation, mirroring the compose networks (compose.yaml):
+#   - default deny of all ingress and egress in the namespace, DNS (kube-dns) allowed for every pod
+#   - backend: the only client of postgres (business DB), qdrant, ollama (overlay) and HTTPS egress (OpenAI)
+#   - agent-service / agent-worker: backend API + postgres (own checkpoint DB, enforced by DB roles) only
+#   - n8n: backend API + postgres (own DB) only; the editor is reached through kubectl port-forward
+#   - frontend: public entry (NodePort), egress to the backend only
+# enforcement is claimed only because scripts/k8s-smoke.sh (NetworkPolicy section, real TCP connects
+# with positive controls) verified it on the Kind cluster (kindnet >= v0.24 enforces NetworkPolicy); see
+# docs/evidence/m9.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  labels: {peoplemind.ai/phase: data}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+  labels: {peoplemind.ai/phase: data}
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+  labels: {peoplemind.ai/phase: data}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: postgres}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: backend}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: backend-migrate}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: agent-service}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: agent-worker}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: n8n}}
+      ports:
+        - {protocol: TCP, port: 5432}
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: qdrant
+  labels: {peoplemind.ai/phase: data}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: qdrant}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: backend}}
+      ports:
+        - {protocol: TCP, port: 6333}
+        - {protocol: TCP, port: 6334}
+  egress: []
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-migrate
+  labels: {peoplemind.ai/phase: data}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: backend-migrate}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: reranker-model-download
+  labels: {peoplemind.ai/phase: data}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: reranker-model-download}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    # Hugging Face (model download) over HTTPS; private, CGNAT, link-local (cloud metadata) and loopback excluded
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+      ports:
+        - {protocol: TCP, port: 443}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend
+  labels: {peoplemind.ai/phase: data}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: backend}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: frontend}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: agent-service}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: agent-worker}}
+        - podSelector: {matchLabels: {app.kubernetes.io/name: n8n}}
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: qdrant}}
+      ports:
+        - {protocol: TCP, port: 6333}
+        - {protocol: TCP, port: 6334}
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: agent-service}}
+      ports:
+        - {protocol: TCP, port: 8000}
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: n8n}}
+      ports:
+        - {protocol: TCP, port: 5678}
+    # optional cloud model (CLOUD_ENABLED, PUBLIC data only): HTTPS to the internet, not to private / CGNAT /
+    # link-local (cloud metadata 169.254.169.254) / loopback ranges. Allowed even when CLOUD_ENABLED=false: the
+    # backend then makes no such call (known-limitations)
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 127.0.0.0/8]
+      ports:
+        - {protocol: TCP, port: 443}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-service
+  labels: {peoplemind.ai/phase: data}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: agent-service}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: backend}}
+      ports:
+        - {protocol: TCP, port: 8000}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: backend}}
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-worker
+  labels: {peoplemind.ai/phase: data}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: agent-worker}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: backend}}
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: n8n
+  labels: {peoplemind.ai/phase: data}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: n8n}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: backend}}
+      ports:
+        - {protocol: TCP, port: 5678}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: backend}}
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: postgres}}
+      ports:
+        - {protocol: TCP, port: 5432}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend
+  labels: {peoplemind.ai/phase: data}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/name: frontend}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:                         # public entry point (NodePort / port-forward), any source
+        - {protocol: TCP, port: 80}
+  egress:
+    - to:
+        - podSelector: {matchLabels: {app.kubernetes.io/name: backend}}
+      ports:
+        - {protocol: TCP, port: 8080}

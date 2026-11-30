@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peoplemind.local/contracts/leave-draft.schema.json",
+  "title": "LeaveDraft",
+  "description": "Validated leave application draft returned by MCP prepare_leave_draft. All day counts are computed by Java; the LLM never supplies them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "draftId",
+    "leaveType",
+    "startDate",
+    "endDate",
+    "validatedDays",
+    "availableDaysBefore",
+    "availableDaysAfter",
+    "balanceVersion",
+    "draftVersion",
+    "requiredConfirmation",
+    "expiresAt"
+  ],
+  "properties": {
+    "draftId": { "type": "string", "format": "uuid" },
+    "leaveType": { "const": "ANNUAL" },
+    "startDate": { "type": "string", "format": "date" },
+    "endDate": { "type": "string", "format": "date" },
+    "validatedDays": {
+      "type": "number",
+      "minimum": 1,
+      "maximum": 10,
+      "multipleOf": 0.5
+    },
+    "availableDaysBefore": {
+      "type": "number",
+      "minimum": 0,
+      "multipleOf": 0.5
+    },
+    "availableDaysAfter": { "type": "number", "minimum": 0, "multipleOf": 0.5 },
+    "excludedDates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["date", "reason"],
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "reason": { "enum": ["WEEKEND", "HOLIDAY"] },
+          "name": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "managerDisplayName": { "type": ["string", "null"], "maxLength": 120 },
+    "balanceVersion": { "type": "integer", "minimum": 0 },
+    "draftVersion": { "type": "integer", "minimum": 0 },
+    "requiredConfirmation": { "const": true },
+    "expiresAt": { "type": "string", "format": "date-time" }
+  }
+}

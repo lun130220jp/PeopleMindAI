@@ -1,0 +1,1 @@
+{"intent":"LEAVE_BALANCE","tool":{"name":"get_leave_balance","arguments":{"year":2026}},"aboutAnotherPerson":false}

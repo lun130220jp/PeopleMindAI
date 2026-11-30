@@ -1,0 +1,115 @@
+{
+  "schemaVersion": "1.0.0",
+  "passwordSource": "secrets/demo-credentials.txt (generated locally)",
+  "users": [
+    {
+      "id": "72a05947-2763-5139-8cc3-f4bd2382ad63",
+      "tenantCode": "apex",
+      "username": "alice",
+      "displayName": "Alice Chan",
+      "roles": [
+        "EMPLOYEE",
+        "ADMIN"
+      ],
+      "employeeNo": "APX-0049"
+    },
+    {
+      "id": "da43111d-ae07-5e38-a1af-5c369be88f22",
+      "tenantCode": "apex",
+      "username": "david",
+      "displayName": "David Wong",
+      "roles": [
+        "EMPLOYEE"
+      ],
+      "employeeNo": "APX-0091"
+    },
+    {
+      "id": "740fdaa9-353b-5a9b-b07c-4e232811de66",
+      "tenantCode": "apex",
+      "username": "peter",
+      "displayName": "Peter Lee",
+      "roles": [
+        "EMPLOYEE"
+      ],
+      "employeeNo": "APX-0078"
+    },
+    {
+      "id": "df0305d9-43b8-5c27-a185-cb0c23f5fabf",
+      "tenantCode": "apex",
+      "username": "mary",
+      "displayName": "Mary Cheung",
+      "roles": [
+        "EMPLOYEE",
+        "HR"
+      ],
+      "employeeNo": "APX-0072"
+    },
+    {
+      "id": "d4ffb17c-f430-50e8-b1fd-d10f5236495b",
+      "tenantCode": "apex",
+      "username": "helen",
+      "displayName": "Helen Lau",
+      "roles": [
+        "EMPLOYEE",
+        "HR_MANAGER",
+        "MANAGER"
+      ],
+      "employeeNo": "APX-0024"
+    },
+    {
+      "id": "518dec50-7a5a-53d6-9c49-5a3dfd132eb2",
+      "tenantCode": "apex",
+      "username": "sam",
+      "displayName": "Sam Ho",
+      "roles": [
+        "EMPLOYEE",
+        "HR_MANAGER"
+      ],
+      "employeeNo": "APX-0063"
+    },
+    {
+      "id": "2087aebe-42d1-50ca-9c92-04e4d10a7f95",
+      "tenantCode": "apex",
+      "username": "john",
+      "displayName": "John Leung",
+      "roles": [
+        "EMPLOYEE",
+        "MANAGER"
+      ],
+      "employeeNo": "APX-0036"
+    },
+    {
+      "id": "f5fcbf1f-5b72-59ce-ac81-1d314479551a",
+      "tenantCode": "nova",
+      "username": "tom",
+      "displayName": "Tom Yip",
+      "roles": [
+        "EMPLOYEE",
+        "ADMIN"
+      ],
+      "employeeNo": "NOV-0037"
+    },
+    {
+      "id": "8f77a7c5-d25f-548c-a11f-a4ba85d61a59",
+      "tenantCode": "nova",
+      "username": "jack",
+      "displayName": "Jack Ng",
+      "roles": [
+        "EMPLOYEE"
+      ],
+      "employeeNo": "NOV-0064"
+    },
+    {
+      "id": "5efc99c9-1ae0-5824-ae3f-06fef5ddd6d5",
+      "tenantCode": "nova",
+      "username": "amy",
+      "displayName": "Amy Tse",
+      "roles": [
+        "EMPLOYEE",
+        "HR_MANAGER",
+        "MANAGER"
+      ],
+      "employeeNo": "NOV-0015"
+    }
+  ]
+}

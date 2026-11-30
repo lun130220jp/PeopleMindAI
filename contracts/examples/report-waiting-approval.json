@@ -1,0 +1,217 @@
+{
+  "reportId": "7dd0b066-1fce-4b9b-9f3d-fab52ccfc924",
+  "templateCode": "HR_MONTHLY",
+  "period": "2026-09",
+  "comparisonPeriod": "2026-08",
+  "scope": {
+    "type": "TENANT",
+    "departmentId": null,
+    "name": "Apex Technologies"
+  },
+  "status": "WAITING_APPROVAL",
+  "version": 3,
+  "origin": "USER",
+  "jobId": "59777c8e-3a9f-445e-94f3-07840682c7b9",
+  "createdAt": "2026-11-25T16:46:35.083246Z",
+  "failureReason": null,
+  "versionNumber": 1,
+  "metricSnapshotId": "91cef981-3afe-45d8-81a7-ba14e1dcbb8c",
+  "metricSnapshotChecksum": "4abde20996ff834929453d0e592fa6479f6d320e34e8c1b1cd8884b6e4840cb1",
+  "contentHash": "b6e23794cde4366435db437dd7ae78cd6318923ac7b58c36ea392bf387dfd879",
+  "metrics": {
+    "current": {
+      "headcount": 112,
+      "netChange": 4,
+      "departures": 2,
+      "newJoiners": 6,
+      "leaveUsageDays": 90
+    },
+    "previous": {
+      "headcount": 108,
+      "netChange": -1,
+      "departures": 2,
+      "newJoiners": 1,
+      "leaveUsageDays": 64
+    },
+    "headcountGrowth": 0.037,
+    "departmentBreakdown": [
+      {
+        "current": {
+          "headcount": 23,
+          "netChange": -1,
+          "departures": 1,
+          "newJoiners": 0,
+          "leaveUsageDays": 18
+        },
+        "previous": {
+          "headcount": 24,
+          "netChange": 0,
+          "departures": 0,
+          "newJoiners": 0,
+          "leaveUsageDays": 12
+        },
+        "departmentId": "66c9121f-3677-5954-8c20-9cd5a2300919",
+        "departmentCode": "FIN",
+        "departmentName": "Finance"
+      },
+      {
+        "current": {
+          "headcount": 16,
+          "netChange": -1,
+          "departures": 1,
+          "newJoiners": 0,
+          "leaveUsageDays": 12
+        },
+        "previous": {
+          "headcount": 17,
+          "netChange": -2,
+          "departures": 2,
+          "newJoiners": 0,
+          "leaveUsageDays": 9
+        },
+        "departmentId": "328176c6-85f5-5a72-b485-4a8cf6d94145",
+        "departmentCode": "HR",
+        "departmentName": "HR"
+      },
+      {
+        "current": {
+          "headcount": 38,
+          "netChange": 3,
+          "departures": 0,
+          "newJoiners": 3,
+          "leaveUsageDays": 35
+        },
+        "previous": {
+          "headcount": 35,
+          "netChange": 0,
+          "departures": 0,
+          "newJoiners": 0,
+          "leaveUsageDays": 23
+        },
+        "departmentId": "a9a01d29-3e2a-5d70-b685-789122fd02a9",
+        "departmentCode": "IT",
+        "departmentName": "IT"
+      },
+      {
+        "current": {
+          "headcount": 35,
+          "netChange": 3,
+          "departures": 0,
+          "newJoiners": 3,
+          "leaveUsageDays": 25
+        },
+        "previous": {
+          "headcount": 32,
+          "netChange": 1,
+          "departures": 0,
+          "newJoiners": 1,
+          "leaveUsageDays": 20
+        },
+        "departmentId": "f18fbe44-c66d-5c20-953a-c536fca52da0",
+        "departmentCode": "OPS",
+        "departmentName": "Operations"
+      }
+    ]
+  },
+  "summary": {
+    "risks": [
+      "{{departures.topDecrease.department}} 有 {{departures.topDecrease.change}} 人離職，需關注離職趨勢"
+    ],
+    "headline": "{{period.current}} 企業人力與年假使用趨勢摘要",
+    "sourceRefs": [
+      {
+        "chunkIndex": 1,
+        "documentId": "8424e125-1f60-5c0c-acf2-a2988775dfcb",
+        "documentVersionId": "177016d9-b4b9-478c-b884-8aeb94cea818"
+      },
+      {
+        "chunkIndex": 1,
+        "documentId": "2cf3d067-a7fc-5266-94dd-32f7b069be40",
+        "documentVersionId": "5717b7a7-004c-47f1-b25c-b0b40188e828"
+      }
+    ],
+    "keyFindings": [
+      "月底在職人數為 {{headcount.current}} 人，較上月變動 {{headcount.change}} 人",
+      "新入職人數較上月變動 {{newJoiners.change}} 人，年假使用日數較上月變動 {{leaveUsageDays.change}} 日",
+      "{{leaveUsageDays.topIncrease.department}} 的年假使用日數增加最多（{{leaveUsageDays.topIncrease.change}} 日）",
+      "淨變動人數較上月變動 {{netChange.change}} 人"
+    ],
+    "metricReferences": [
+      {
+        "key": "headcount.current",
+        "value": 112
+      },
+      {
+        "key": "headcount.change",
+        "value": 4
+      },
+      {
+        "key": "newJoiners.change",
+        "value": 5
+      },
+      {
+        "key": "leaveUsageDays.change",
+        "value": 26
+      },
+      {
+        "key": "leaveUsageDays.topIncrease.change",
+        "value": 12
+      },
+      {
+        "key": "netChange.change",
+        "value": 5
+      },
+      {
+        "key": "departures.topDecrease.change",
+        "value": -1
+      }
+    ]
+  },
+  "rendered": {
+    "keyFindings": [
+      "月底在職人數為 112 人，較上月變動 +4 人",
+      "新入職人數較上月變動 +5 人，年假使用日數較上月變動 +26 日",
+      "IT 的年假使用日數增加最多（+12 日）",
+      "淨變動人數較上月變動 +5 人"
+    ],
+    "risks": [
+      "HR 有 -1 人離職，需關注離職趨勢"
+    ],
+    "headline": "2026-09 企業人力與年假使用趨勢摘要"
+  },
+  "sources": [
+    {
+      "sourceType": "DOCUMENT_CHUNK",
+      "sourceId": "5717b7a7-004c-47f1-b25c-b0b40188e828",
+      "sourceVersion": 1,
+      "title": "Annual Leave Policy (HR-POL-001)",
+      "documentId": "2cf3d067-a7fc-5266-94dd-32f7b069be40",
+      "chunkIndex": 1
+    },
+    {
+      "sourceType": "DOCUMENT_CHUNK",
+      "sourceId": "177016d9-b4b9-478c-b884-8aeb94cea818",
+      "sourceVersion": 1,
+      "title": "HR Reporting Definitions",
+      "documentId": "8424e125-1f60-5c0c-acf2-a2988775dfcb",
+      "chunkIndex": 1
+    },
+    {
+      "sourceType": "METRIC_SNAPSHOT",
+      "sourceId": "91cef981-3afe-45d8-81a7-ba14e1dcbb8c",
+      "sourceVersion": null,
+      "title": "HR metrics 2026-09",
+      "documentId": null,
+      "chunkIndex": null
+    }
+  ],
+  "approval": {
+    "approvalId": "05a4db01-bce8-43cb-a857-60b1ea0577f3",
+    "status": "PENDING",
+    "approverDisplayName": "Sam Ho",
+    "decisionAt": null,
+    "expiresAt": "2026-12-02T16:47:59.113871Z"
+  },
+  "publishedAt": null,
+  "pdfAvailable": false
+}

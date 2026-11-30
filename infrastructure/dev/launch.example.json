@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "PeopleMind Backend - Local",
+      "request": "launch",
+      "mainClass": "com.peoplemind.ai.PeopleMindApplication",
+      "cwd": "${workspaceFolder}/backend",
+      "envFile": "${workspaceFolder}/backend/.env.dev",
+      "console": "integratedTerminal"
+    }
+  ]
+}

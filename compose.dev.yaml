@@ -1,0 +1,12 @@
+# Public API entry for Vite. Uses the existing frontend image and its /internal/** deny rules.
+services:
+  dev-gateway:
+    image: peoplemind/frontend:0.1.0
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      PM_DNS_RESOLVER: 127.0.0.11
+      PM_BACKEND_UPSTREAM: http://backend:8080
+    ports:
+      - "127.0.0.1:18080:80"
+    networks: [edge_net]

@@ -1,0 +1,71 @@
+[project]
+name = "peoplemind-agent"
+version = "0.1.0"
+description = "PeopleMind AI agent worker: LangGraph orchestration, MCP client, reranker (no business DB access)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  # LangChain ecosystem: the app imports langchain_core and langchain_mcp_adapters only (audit AUD-C7)
+  "langchain-core==1.8.4",
+  "langgraph==1.2.24",
+  "langgraph-checkpoint-postgres==3.2.1",
+  "langchain-mcp-adapters==0.3.2",
+  # langchain-mcp-adapters 0.3.2 declares mcp<2.0.0 (M0 finding) -> pin latest 1.x
+  "mcp==1.30.0",
+  "fastapi==0.165.0",
+  "uvicorn==0.54.0",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.16.3",
+  "psycopg[binary,pool]==3.3.9",
+  "httpx==0.28.1",
+  "prometheus-client==0.26.0",
+  "opentelemetry-sdk==1.45.2",
+  "opentelemetry-exporter-otlp-proto-http==1.45.2",
+]
+
+[project.optional-dependencies]
+reranker = [
+  "sentence-transformers==6.3.0",
+  "torch==2.15.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest==9.2.0",
+  "pytest-cov==7.1.0",
+  "pytest-asyncio==1.5.0",
+  "ruff==0.17.6",
+  # contract validation in tests/unit/test_hr_graph.py (audit AUD-C8)
+  "jsonschema==4.26.0",
+  "referencing==0.37.0",
+]
+
+[tool.uv]
+# CPU-only torch wheels: the sandbox and the reference deployment have no GPU
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+  "integration: needs running compose services",
+  "live_ai: needs a real local model (slow on CPU)",
+]
+addopts = "-m 'not integration and not live_ai'"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"

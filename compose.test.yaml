@@ -1,0 +1,28 @@
+# Isolated test environment: separate Compose project (own networks), throw-away storage;
+# only the test frontend is published, on 127.0.0.1:3100. It reuses .env and the JWT keys of the demo.
+# Usage: docker compose -f compose.yaml -f compose.test.yaml -p peoplemind-test up -d
+# Unit / integration tests normally use Testcontainers instead; this overlay is for end-to-end runs
+# that need the full stack without touching the demo volumes.
+name: peoplemind-test
+services:
+  postgres:
+    tmpfs: ["/var/lib/postgresql/data"]
+    volumes: !override
+      - ./infrastructure/postgres/init-databases.sql:/docker-entrypoint-initdb.d/01-init-databases.sql:ro
+  qdrant:
+    tmpfs: ["/qdrant/storage"]
+    volumes: !reset []
+  n8n:
+    ports: !reset []
+  frontend:
+    ports: !override
+      - "127.0.0.1:3100:80"
+
+volumes:
+  # Reuse the already downloaded models instead of pulling them again (read-mostly data).
+  ollama_models:
+    external: true
+    name: peoplemind_ollama_models
+  reranker_models:
+    external: true
+    name: peoplemind_reranker_models

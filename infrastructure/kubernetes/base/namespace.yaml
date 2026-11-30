@@ -1,0 +1,15 @@
+# Namespace of the local Kind demo. Pod Security Admission: the official postgres, qdrant and nginx
+# images start as root (postgres drops to uid 70 itself), so "baseline" is enforced; "restricted" violations are
+# reported as warnings / audit events so they stay visible.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: peoplemind
+  labels:
+    peoplemind.ai/phase: namespace   # applied first: the Secrets must exist before any pod starts
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce-version: v1.37
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.37
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: v1.37

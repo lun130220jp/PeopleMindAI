@@ -1,0 +1,9 @@
+{
+"$schema":"https://json-schema.org/draft/2020-12/schema",
+"type":"object","additionalProperties":false,"required":["intent","tool","aboutAnotherPerson"],
+             "properties":{"intent":{"type":"string","enum":["KNOWLEDGE_QA","LEAVE_APPLICATION","LEAVE_BALANCE","LEAVE_STATUS","REPORT_GENERATION","REPORT_STATUS","CLARIFICATION_REQUIRED"]},
+              "aboutAnotherPerson":{"type":"boolean"},"tool":{"anyOf":[{"type":"null"},
+               {"type":"object","additionalProperties":false,"required":["name","arguments"],"properties":{
+                "name":{"const":"get_leave_balance"},"arguments":{"type":"object","additionalProperties":false,"required":["year"],"properties":{"year":{"type":"integer","minimum":2020,"maximum":2100}}}}},
+               {"type":"object","additionalProperties":false,"required":["name","arguments"],"properties":{
+                "name":{"const":"get_leave_status"},"arguments":{"type":"object","additionalProperties":false,"required":["requestId"],"properties":{"requestId":{"type":"string","format":"uuid"}}}}}]}}}

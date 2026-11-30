@@ -1,0 +1,18 @@
+{
+  "schemaVersion": "1.0",
+  "intent": "LEAVE_BALANCE",
+  "status": "COMPLETED",
+  "message": "你 2026 年的年假：尚餘 12 日（總額 15 日，已批核 3 日，已預留 0 日）。",
+  "data": {
+    "kind": "LEAVE_BALANCE",
+    "year": 2026,
+    "entitlementDays": 15,
+    "approvedDays": 3,
+    "reservedDays": 0,
+    "availableDays": 12
+  },
+  "citations": [],
+  "requiresApproval": false,
+  "warnings": []
+}
+

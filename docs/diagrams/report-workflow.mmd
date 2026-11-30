@@ -1,0 +1,17 @@
+%% Report generation agent as implemented .
+flowchart TD
+  T1([HR Manager: POST /api/v1/reports<br/>or chat REPORT_GENERATION]) --> R
+  T2([n8n WF-03: 1st of month 09:00 HKT<br/>POST /internal/v1/workflow/reports/monthly<br/>owner = report-scheduler SERVICE principal]) --> R
+  R[route: period + scope from reportParameters<br/>never from the message] --> ST
+  ST[statistics: MCP get_department_statistics<br/>SQL in one REPEATABLE READ snapshot] --> S[(metric_snapshots<br/>immutable, SHA-256 checksum)]
+  S --> SO[sources: MCP search_knowledge<br/>owner's ACL, max 2 chunks]
+  SO --> W[write: Report Writer via Model Gateway<br/>local model, placeholders only;<br/>metricReferences built by code]
+  W --> P{prepare_report_draft<br/>Java ReportSummaryValidator:<br/>mismatch, literal number, causal,<br/>department naming, sources ACL}
+  P -- invalid, repair once --> W
+  P -- still invalid --> F([FAILED: REPORT_VALIDATION_FAILED])
+  P -- valid: version N --> CP[[await_approval: LangGraph interrupt<br/>job WAITING_APPROVAL, no worker holds it]]
+  CP --> AP{Independent HR Manager<br/>not the creator, 7-day expiry}
+  AP -- reject --> RJ([REJECTED])
+  AP -- approve --> PUB[publish: finalize/report with publish key<br/>exactly once, outbox REPORT_PUBLISHED]
+  PUB --> PDF[ReportExportWorker: PDFBox + Noto Sans TC<br/>SHA-256 stored, download re-verified]
+  PDF --> DONE([PUBLISHED, tenant-scoped download])

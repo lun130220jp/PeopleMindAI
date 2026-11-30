@@ -1,0 +1,17 @@
+{
+  "data": {
+    "kind": "REPORT_STATUS",
+    "period": "2026-10",
+    "status": "PUBLISHED",
+    "reportId": "0d391485-b550-4826-ba06-cfa96f9bf40f",
+    "scopeType": "TENANT",
+    "versionNumber": 1
+  },
+  "intent": "REPORT_GENERATION",
+  "status": "COMPLETED",
+  "message": "HR 月報 2026-10（第 1 版）已獲獨立 HR Manager 批准並發布，PDF 匯出已排程。",
+  "warnings": [],
+  "citations": [],
+  "schemaVersion": "1.2",
+  "requiresApproval": false
+}

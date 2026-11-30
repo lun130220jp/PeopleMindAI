@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peoplemind.local/contracts/chat-balance-selection.schema.json",
+  "title": "Synchronous chat own-balance tool selection",
+  "description": "LLM output for synchronous Chat LEAVE_BALANCE. The server checks arguments.year against its resolved year and refuses aboutAnotherPerson before executing the shared read tool with a refreshed JWT principal. This does not authorize an MCP HTTP request or create an agent job.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "arguments", "aboutAnotherPerson"],
+  "properties": {
+    "name": {"type": "string", "enum": ["get_leave_balance"]},
+    "arguments": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["year"],
+      "properties": {"year": {"type": "integer", "minimum": 2020, "maximum": 2100}}
+    },
+    "aboutAnotherPerson": {"type": "boolean"}
+  }
+}

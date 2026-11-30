@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "1.0.0",
+  "priceVersion": "2026-11-26.1",
+  "currency": "USD",
+  "unit": "PER_1M_TOKENS",
+  "note": "Spec 6.10: versioned price configuration. Never invent a price: every cloud entry names its source and the date it was read. A model without an entry gets cost_status UNAVAILABLE.",
+  "models": [
+    {
+      "provider": "CLOUD",
+      "modelId": "gpt-4.1-mini",
+      "inputPerMillion": 0.40,
+      "outputPerMillion": 1.60,
+      "priceSource": "https://platform.openai.com/docs/models/gpt-4.1-mini",
+      "effectiveDate": "2026-11-26",
+      "remarks": "Standard text-token price as shown on the model page when read on 2026-11-26; the page marks the gpt-4.1-mini-2025-04-14 snapshot as deprecated. Cached-input and Batch prices are not applied."
+    }
+  ],
+  "local": {
+    "provider": "LOCAL",
+    "apiCostPerMillion": 0,
+    "hardwareCost": "NOT_MEASURED",
+    "remarks": "Local inference has no API price; hardware and electricity cost are not measured, so local AI is not claimed to be free."
+  }
+}

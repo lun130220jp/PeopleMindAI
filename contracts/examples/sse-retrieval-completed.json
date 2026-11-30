@@ -1,0 +1,11 @@
+{
+  "id": 7,
+  "event": "retrieval_completed",
+  "data": {
+    "authorizedResultCount": 5,
+    "strategy": "hybrid_rerank",
+    "degraded": ["RERANKER_UNAVAILABLE"],
+    "queryRewrite": "REWRITTEN"
+  }
+}
+

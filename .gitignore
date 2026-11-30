@@ -1,0 +1,82 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+demo-credentials*.txt
+infrastructure/certs/*.crt
+
+# Build outputs
+backend/target/
+agent-service/.venv/
+agent-service/.pytest_cache/
+agent-service/htmlcov/
+agent-service/.coverage
+**/__pycache__/
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+e2e/node_modules/
+frontend/test-results/
+e2e/test-results/
+frontend/playwright-report/
+e2e/playwright-report/
+storage/
+.dev/
+
+# Runtime data
+storage/
+evaluations/results/raw/
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Private portfolio notes and personal documents (never part of the demo dataset)
+private/
+*_CV.docx
+*_CV.pdf
+~$*.docx
+~$*.xlsx
+
+# Kubernetes demo (scripts/k8s-render.sh, scripts/k8s-tools.sh)
+infrastructure/kubernetes/overlays/local/.generated/
+.tools/
+
+# Local authoring instructions and private project materials
+/AGENTS.md
+/.github/modernize/
+/DEVELOPMENT_HISTORY.md
+/docs/specification/
+/docs/*log.md
+/docs/requirements.md
+/docs/implementation-reference.md
+/docs/interview-questions.md
+/docs/*LEARNING*.md
+/docs/*STUDY*.md
+/docs/architecture-learning/
+/docs/audit/
+/docs/code-walkthrough/
+/docs/execution-flows/
+/docs/experiments/
+/docs/interview/
+/docs/labs/
+/docs/learning/
+/docs/quizzes/
+/docs/reviews/
+/docs/spikes/
+/docs/system-understanding/
+/docs/tools/
+/docs/troubleshooting/
+
+# Generated validation outputs are CI artifacts, not public documentation.
+# Retain the machine-readable baseline required by release_gate and test_run_history.
+/docs/evidence/*
+!/docs/evidence/m8/
+/docs/evidence/m8/*
+!/docs/evidence/m8/evaluation-results.json

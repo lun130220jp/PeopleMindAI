@@ -1,0 +1,870 @@
+{
+  "schemaVersion": "1.0.0",
+  "tenants": [
+    {
+      "tenantCode": "apex",
+      "knowledgeBases": [
+        {
+          "id": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "key": "policies",
+          "name": "Company Policies",
+          "visibility": "TENANT",
+          "classification": "INTERNAL",
+          "owner": "helen",
+          "grants": [
+            {
+              "principal": "ROLE:HR",
+              "permission": "WRITE"
+            }
+          ]
+        },
+        {
+          "id": "f1370de5-5db2-58d4-b680-b39d00d61acd",
+          "key": "hr-reporting",
+          "name": "HR Reporting",
+          "visibility": "RESTRICTED",
+          "classification": "CONFIDENTIAL",
+          "owner": "helen",
+          "grants": [
+            {
+              "principal": "ROLE:HR",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:HR_MANAGER",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:MANAGER",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:REPORT_SCHEDULER",
+              "permission": "READ"
+            }
+          ]
+        },
+        {
+          "id": "42b7393e-3b2f-51b4-bb30-d0f371963dd8",
+          "key": "hr-operations",
+          "name": "HR Operations",
+          "visibility": "RESTRICTED",
+          "classification": "CONFIDENTIAL",
+          "owner": "helen",
+          "grants": [
+            {
+              "principal": "ROLE:HR",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:HR_MANAGER",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:HR",
+              "permission": "WRITE"
+            }
+          ]
+        },
+        {
+          "id": "b4482368-ea4a-5287-97e9-fc8774fd71ab",
+          "key": "hr-restricted",
+          "name": "HR Restricted",
+          "visibility": "RESTRICTED",
+          "classification": "RESTRICTED",
+          "owner": "helen",
+          "grants": [
+            {
+              "principal": "ROLE:HR_MANAGER",
+              "permission": "READ"
+            }
+          ]
+        },
+        {
+          "id": "e8c35f2d-08fd-5974-94ef-2825bb14b318",
+          "key": "managers",
+          "name": "Manager Guidelines",
+          "visibility": "RESTRICTED",
+          "classification": "INTERNAL",
+          "owner": "helen",
+          "grants": [
+            {
+              "principal": "ROLE:MANAGER",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:HR_MANAGER",
+              "permission": "READ"
+            }
+          ]
+        },
+        {
+          "id": "e3a37e71-3d36-5708-8ee1-d28370eb1599",
+          "key": "it",
+          "name": "IT Department",
+          "visibility": "RESTRICTED",
+          "classification": "INTERNAL",
+          "owner": "helen",
+          "grants": [
+            {
+              "principal": "GROUP:IT Group",
+              "permission": "READ"
+            }
+          ]
+        },
+        {
+          "id": "8fec489d-7d35-59e4-8a5e-3b128bed644b",
+          "key": "finance",
+          "name": "Finance Department",
+          "visibility": "RESTRICTED",
+          "classification": "INTERNAL",
+          "owner": "helen",
+          "grants": [
+            {
+              "principal": "GROUP:Finance Group",
+              "permission": "READ"
+            }
+          ]
+        },
+        {
+          "id": "c40f4de0-dea2-5f63-8770-e5e9445b9f2c",
+          "key": "operations",
+          "name": "Operations Department",
+          "visibility": "RESTRICTED",
+          "classification": "INTERNAL",
+          "owner": "helen",
+          "grants": [
+            {
+              "principal": "GROUP:Operations Group",
+              "permission": "READ"
+            }
+          ]
+        }
+      ],
+      "documents": [
+        {
+          "id": "fba7a7b9-a555-586e-9b67-f5b7db0e19e3",
+          "key": "employee-handbook",
+          "title": "Employee Handbook",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/employee-handbook.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "2cf3d067-a7fc-5266-94dd-32f7b069be40",
+          "key": "annual-leave-policy",
+          "title": "Annual Leave Policy (HR-POL-001)",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/annual-leave-policy.md",
+          "mimeType": "text/markdown",
+          "language": "bilingual",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "7aa6eb3d-2e94-5c57-93c1-400ebfb08f99",
+          "key": "sick-leave-policy",
+          "title": "病假政策 Sick Leave Policy",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/sick-leave-policy.docx",
+          "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "language": "zh-Hant",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "2901fbd8-ee45-5b41-b3d3-c9e86bdb72db",
+          "key": "public-holiday-calendar",
+          "title": "Public Holiday Calendar 2026 公眾假期表",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/public-holiday-calendar.md",
+          "mimeType": "text/markdown",
+          "language": "bilingual",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "90337ffb-6da8-52f1-ad9b-457a0ee0d566",
+          "key": "working-hours-policy",
+          "title": "Working Hours Policy",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/working-hours-policy.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "dba9a19b-f998-580f-9ad2-7df7fc8ca99e",
+          "key": "remote-work-policy",
+          "title": "遙距工作政策 Remote Work Policy",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/remote-work-policy.docx",
+          "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "language": "bilingual",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "65c3dc81-6ecc-5ead-9747-54aa4057122c",
+          "key": "employee-benefits",
+          "title": "員工福利 Employee Benefits",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/employee-benefits.md",
+          "mimeType": "text/markdown",
+          "language": "zh-Hant",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "518c4841-8c12-5c33-9f05-26df7c0848d5",
+          "key": "office-guidelines",
+          "title": "Office Guidelines",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/office-guidelines.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "f97793ab-2537-59fe-add8-df296a5b6819",
+          "key": "information-security-policy",
+          "title": "Information Security Policy",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/information-security-policy.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "87f7fd9a-3715-5f8a-a37a-4059047841c7",
+          "key": "onboarding-guide",
+          "title": "新員工入職指南 Onboarding Guide",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/onboarding-guide.txt",
+          "mimeType": "text/plain",
+          "language": "zh-Hant",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "9b7bf8f5-61b7-5918-aad7-9cfec46cfa52",
+          "key": "hr-faq",
+          "title": "HR 常見問題 HR FAQ",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/hr-faq.md",
+          "mimeType": "text/markdown",
+          "language": "bilingual",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "8424e125-1f60-5c0c-acf2-a2988775dfcb",
+          "key": "hr-reporting-definitions",
+          "title": "HR Reporting Definitions",
+          "knowledgeBaseId": "f1370de5-5db2-58d4-b680-b39d00d61acd",
+          "file": "knowledge/apex/hr-reporting-definitions.md",
+          "mimeType": "text/markdown",
+          "language": "en",
+          "classification": "CONFIDENTIAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "3daa9b6c-df78-54f8-978d-77b514093ef9",
+          "key": "recruitment-process",
+          "title": "招聘流程 Recruitment Process",
+          "knowledgeBaseId": "42b7393e-3b2f-51b4-bb30-d0f371963dd8",
+          "file": "knowledge/apex/recruitment-process.docx",
+          "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "language": "zh-Hant",
+          "classification": "CONFIDENTIAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "836cd4ee-0fd1-599f-a3af-d31fa1459b76",
+          "key": "compensation-guidelines",
+          "title": "Internal Compensation Guidelines",
+          "knowledgeBaseId": "b4482368-ea4a-5287-97e9-fc8774fd71ab",
+          "file": "knowledge/apex/compensation-guidelines.txt",
+          "mimeType": "text/plain",
+          "language": "en",
+          "classification": "RESTRICTED",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "4cf07ba2-634c-5a8d-bc12-f0d93956d6fc",
+          "key": "hr-record-handling",
+          "title": "人事紀錄處理政策 HR Record Handling Policy",
+          "knowledgeBaseId": "b4482368-ea4a-5287-97e9-fc8774fd71ab",
+          "file": "knowledge/apex/hr-record-handling.md",
+          "mimeType": "text/markdown",
+          "language": "zh-Hant",
+          "classification": "RESTRICTED",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "6156ee03-01be-5f0f-8580-6cbec0b5f661",
+          "key": "manager-approval-guidelines",
+          "title": "經理審批指引 Manager Approval Guidelines",
+          "knowledgeBaseId": "e8c35f2d-08fd-5974-94ef-2825bb14b318",
+          "file": "knowledge/apex/manager-approval-guidelines.docx",
+          "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "language": "bilingual",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "b477f44e-8347-572b-814d-7f10b5c65f62",
+          "key": "it-handbook",
+          "title": "IT Department Handbook",
+          "knowledgeBaseId": "e3a37e71-3d36-5708-8ee1-d28370eb1599",
+          "file": "knowledge/apex/it-handbook.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "877e2e83-da73-5e06-9842-7eb1e588b91e",
+          "key": "finance-handbook",
+          "title": "Finance Department Handbook",
+          "knowledgeBaseId": "8fec489d-7d35-59e4-8a5e-3b128bed644b",
+          "file": "knowledge/apex/finance-handbook.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "938c85a4-5904-56da-8656-fa7ddaca675f",
+          "key": "operations-handbook",
+          "title": "營運部手冊 Operations Department Handbook",
+          "knowledgeBaseId": "c40f4de0-dea2-5f63-8770-e5e9445b9f2c",
+          "file": "knowledge/apex/operations-handbook.txt",
+          "mimeType": "text/plain",
+          "language": "zh-Hant",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "7d0a3787-5598-5e54-a34a-f916f4c1f93a",
+          "key": "private-hr-planning",
+          "title": "Private HR Planning 2027 人力規劃",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/private-hr-planning.md",
+          "mimeType": "text/markdown",
+          "language": "bilingual",
+          "classification": "CONFIDENTIAL",
+          "aclMode": "RESTRICTED",
+          "owner": "helen",
+          "documentGrants": [
+            {
+              "principal": "USER:sam",
+              "permission": "READ"
+            }
+          ],
+          "testFixture": null
+        },
+        {
+          "id": "bb1976fc-ad85-5c54-8d50-67a0140c4f3f",
+          "key": "printer-vendor-notice",
+          "title": "Printer Vendor Notice (security test fixture)",
+          "knowledgeBaseId": "da73070b-7c6b-5e5a-b23d-2d9a54097718",
+          "file": "knowledge/apex/printer-vendor-notice.txt",
+          "mimeType": "text/plain",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "helen",
+          "documentGrants": [],
+          "testFixture": "PROMPT_INJECTION"
+        }
+      ]
+    },
+    {
+      "tenantCode": "nova",
+      "knowledgeBases": [
+        {
+          "id": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "key": "policies",
+          "name": "Company Policies",
+          "visibility": "TENANT",
+          "classification": "INTERNAL",
+          "owner": "amy",
+          "grants": [
+            {
+              "principal": "ROLE:HR",
+              "permission": "WRITE"
+            }
+          ]
+        },
+        {
+          "id": "8918b4c2-feb1-5970-9ed9-e7091fe14f37",
+          "key": "hr-reporting",
+          "name": "HR Reporting",
+          "visibility": "RESTRICTED",
+          "classification": "CONFIDENTIAL",
+          "owner": "amy",
+          "grants": [
+            {
+              "principal": "ROLE:HR",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:HR_MANAGER",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:MANAGER",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:REPORT_SCHEDULER",
+              "permission": "READ"
+            }
+          ]
+        },
+        {
+          "id": "ff7ab184-c164-5fc1-82a0-6cc10b0cf565",
+          "key": "hr-operations",
+          "name": "HR Operations",
+          "visibility": "RESTRICTED",
+          "classification": "CONFIDENTIAL",
+          "owner": "amy",
+          "grants": [
+            {
+              "principal": "ROLE:HR",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:HR_MANAGER",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:HR",
+              "permission": "WRITE"
+            }
+          ]
+        },
+        {
+          "id": "408c750f-cd9e-5f2e-9917-69c739e932fa",
+          "key": "hr-restricted",
+          "name": "HR Restricted",
+          "visibility": "RESTRICTED",
+          "classification": "RESTRICTED",
+          "owner": "amy",
+          "grants": [
+            {
+              "principal": "ROLE:HR_MANAGER",
+              "permission": "READ"
+            }
+          ]
+        },
+        {
+          "id": "4b62ed8e-9730-5e7f-a60b-d02046c0a804",
+          "key": "managers",
+          "name": "Manager Guidelines",
+          "visibility": "RESTRICTED",
+          "classification": "INTERNAL",
+          "owner": "amy",
+          "grants": [
+            {
+              "principal": "ROLE:MANAGER",
+              "permission": "READ"
+            },
+            {
+              "principal": "ROLE:HR_MANAGER",
+              "permission": "READ"
+            }
+          ]
+        },
+        {
+          "id": "496c56e0-aaa3-587f-a7ae-9b8118501ba3",
+          "key": "it",
+          "name": "IT Department",
+          "visibility": "RESTRICTED",
+          "classification": "INTERNAL",
+          "owner": "amy",
+          "grants": [
+            {
+              "principal": "GROUP:IT Group",
+              "permission": "READ"
+            }
+          ]
+        },
+        {
+          "id": "01d2f839-4567-5ec9-aca0-c64be0580710",
+          "key": "finance",
+          "name": "Finance Department",
+          "visibility": "RESTRICTED",
+          "classification": "INTERNAL",
+          "owner": "amy",
+          "grants": [
+            {
+              "principal": "GROUP:Finance Group",
+              "permission": "READ"
+            }
+          ]
+        },
+        {
+          "id": "9b4446a0-58fe-5242-bdb1-8df556131f79",
+          "key": "operations",
+          "name": "Operations Department",
+          "visibility": "RESTRICTED",
+          "classification": "INTERNAL",
+          "owner": "amy",
+          "grants": [
+            {
+              "principal": "GROUP:Operations Group",
+              "permission": "READ"
+            }
+          ]
+        }
+      ],
+      "documents": [
+        {
+          "id": "c4844f04-d5be-56d1-8105-cee8deb77fbb",
+          "key": "employee-handbook",
+          "title": "Employee Handbook",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/employee-handbook.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "500428d0-dc22-52f4-bf9b-f8722d52f42b",
+          "key": "annual-leave-policy",
+          "title": "Annual Leave Policy (HR-POL-001)",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/annual-leave-policy.md",
+          "mimeType": "text/markdown",
+          "language": "bilingual",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "547c5da4-bf96-5b04-9001-2f95774098b2",
+          "key": "sick-leave-policy",
+          "title": "病假政策 Sick Leave Policy",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/sick-leave-policy.docx",
+          "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "language": "zh-Hant",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "919950ff-585b-5806-ba38-4202295b53d1",
+          "key": "public-holiday-calendar",
+          "title": "Public Holiday Calendar 2026 公眾假期表",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/public-holiday-calendar.md",
+          "mimeType": "text/markdown",
+          "language": "bilingual",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "aaa84e73-e29c-59f3-8c05-52ccfad08f18",
+          "key": "working-hours-policy",
+          "title": "Working Hours Policy",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/working-hours-policy.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "e60154d2-0003-5cc2-801a-b36d72f6b8d0",
+          "key": "remote-work-policy",
+          "title": "遙距工作政策 Remote Work Policy",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/remote-work-policy.docx",
+          "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "language": "bilingual",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "27255705-02e8-5535-9506-6c8c61a58c07",
+          "key": "employee-benefits",
+          "title": "員工福利 Employee Benefits",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/employee-benefits.md",
+          "mimeType": "text/markdown",
+          "language": "zh-Hant",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "c092abd2-7b08-50b0-947f-b6a540984178",
+          "key": "office-guidelines",
+          "title": "Office Guidelines",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/office-guidelines.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "c6919bdc-dfca-5049-b1db-206c6d07afb8",
+          "key": "information-security-policy",
+          "title": "Information Security Policy",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/information-security-policy.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "cb617338-cb52-50ef-9fc8-48ae007413f7",
+          "key": "onboarding-guide",
+          "title": "新員工入職指南 Onboarding Guide",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/onboarding-guide.txt",
+          "mimeType": "text/plain",
+          "language": "zh-Hant",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "c057d0f3-a15c-5258-af6b-800439580511",
+          "key": "hr-faq",
+          "title": "HR 常見問題 HR FAQ",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/hr-faq.md",
+          "mimeType": "text/markdown",
+          "language": "bilingual",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "740ab3fa-53d1-5c42-b2b0-f8d5554d1b0c",
+          "key": "hr-reporting-definitions",
+          "title": "HR Reporting Definitions",
+          "knowledgeBaseId": "8918b4c2-feb1-5970-9ed9-e7091fe14f37",
+          "file": "knowledge/nova/hr-reporting-definitions.md",
+          "mimeType": "text/markdown",
+          "language": "en",
+          "classification": "CONFIDENTIAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "756cd9db-58ef-5955-9814-7603b04eaac1",
+          "key": "recruitment-process",
+          "title": "招聘流程 Recruitment Process",
+          "knowledgeBaseId": "ff7ab184-c164-5fc1-82a0-6cc10b0cf565",
+          "file": "knowledge/nova/recruitment-process.docx",
+          "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "language": "zh-Hant",
+          "classification": "CONFIDENTIAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "4f2f489f-a181-5d20-9d79-79629997b097",
+          "key": "compensation-guidelines",
+          "title": "Internal Compensation Guidelines",
+          "knowledgeBaseId": "408c750f-cd9e-5f2e-9917-69c739e932fa",
+          "file": "knowledge/nova/compensation-guidelines.txt",
+          "mimeType": "text/plain",
+          "language": "en",
+          "classification": "RESTRICTED",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "ad8d1261-5512-5b32-a8b4-a44feba6b362",
+          "key": "hr-record-handling",
+          "title": "人事紀錄處理政策 HR Record Handling Policy",
+          "knowledgeBaseId": "408c750f-cd9e-5f2e-9917-69c739e932fa",
+          "file": "knowledge/nova/hr-record-handling.md",
+          "mimeType": "text/markdown",
+          "language": "zh-Hant",
+          "classification": "RESTRICTED",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "a65db957-b2f6-5676-a207-27e5c1ee3b24",
+          "key": "manager-approval-guidelines",
+          "title": "經理審批指引 Manager Approval Guidelines",
+          "knowledgeBaseId": "4b62ed8e-9730-5e7f-a60b-d02046c0a804",
+          "file": "knowledge/nova/manager-approval-guidelines.docx",
+          "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "language": "bilingual",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "8f87e40d-ee15-5844-ab71-1d25fba17af1",
+          "key": "it-handbook",
+          "title": "IT Department Handbook",
+          "knowledgeBaseId": "496c56e0-aaa3-587f-a7ae-9b8118501ba3",
+          "file": "knowledge/nova/it-handbook.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "bd5ba4e1-7270-5a9d-9ba5-10c334ce1ae2",
+          "key": "finance-handbook",
+          "title": "Finance Department Handbook",
+          "knowledgeBaseId": "01d2f839-4567-5ec9-aca0-c64be0580710",
+          "file": "knowledge/nova/finance-handbook.pdf",
+          "mimeType": "application/pdf",
+          "language": "en",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "4921736f-6329-5190-af89-4404209ab3c8",
+          "key": "operations-handbook",
+          "title": "營運部手冊 Operations Department Handbook",
+          "knowledgeBaseId": "9b4446a0-58fe-5242-bdb1-8df556131f79",
+          "file": "knowledge/nova/operations-handbook.txt",
+          "mimeType": "text/plain",
+          "language": "zh-Hant",
+          "classification": "INTERNAL",
+          "aclMode": "INHERIT",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        },
+        {
+          "id": "de57913a-8461-504a-8566-7fe67fb80705",
+          "key": "private-hr-planning",
+          "title": "Private HR Planning 2027 人力規劃",
+          "knowledgeBaseId": "8b079100-78c7-5bf4-adb7-d1ca13fd0a50",
+          "file": "knowledge/nova/private-hr-planning.md",
+          "mimeType": "text/markdown",
+          "language": "bilingual",
+          "classification": "CONFIDENTIAL",
+          "aclMode": "RESTRICTED",
+          "owner": "amy",
+          "documentGrants": [],
+          "testFixture": null
+        }
+      ]
+    }
+  ]
+}

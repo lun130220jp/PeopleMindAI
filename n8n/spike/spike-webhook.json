@@ -1,0 +1,42 @@
+{
+  "id": "pmSpikeWebhook01",
+  "name": "M0 Spike - Authenticated Webhook",
+  "active": false,
+  "nodes": [
+    {
+      "id": "6f1d9a52-0f0e-4c3e-9d63-1d1a1f0e0001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "0b7e7c2e-4b7a-4c8e-9a51-5a7f6c0e0001",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pm-spike",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": { "id": "pmWebhookAuth001", "name": "PeopleMind Webhook Secret" }
+      }
+    },
+    {
+      "id": "6f1d9a52-0f0e-4c3e-9d63-1d1a1f0e0002",
+      "name": "Respond",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [240, 0],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"received\": $json.body.eventId, \"workflow\": \"spike\" } }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": { "main": [[{ "node": "Respond", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}

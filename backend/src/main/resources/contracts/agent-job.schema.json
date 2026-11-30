@@ -1,0 +1,356 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://peoplemind.local/contracts/agent-job.schema.json",
+  "title": "AgentJobClaim",
+  "description": "Payload returned to the Python worker by POST /internal/v1/jobs/claim. Carries no business-DB/Qdrant/OpenAI credentials; identity is only the short-lived delegation token.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "jobId",
+    "tenantId",
+    "actorId",
+    "jobType",
+    "status",
+    "executionVersion",
+    "leaseToken",
+    "leaseUntil",
+    "attempt",
+    "delegationToken",
+    "delegationTokenExpiresAt",
+    "input",
+    "context",
+    "scopes"
+  ],
+  "properties": {
+    "jobId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Also used as the LangGraph thread_id"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "actorId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "jobType": {
+      "enum": ["HR_AGENT", "REPORT_AGENT"]
+    },
+    "status": {
+      "enum": ["RUNNING", "RESUMING"]
+    },
+    "executionVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Fencing token; stale workers cannot overwrite state"
+    },
+    "leaseToken": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "leaseUntil": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 3
+    },
+    "delegationToken": {
+      "type": "string",
+      "minLength": 20
+    },
+    "delegationTokenExpiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "traceParent": {
+      "description": "W3C traceparent of the request that created the job (M8); the worker continues this trace. Identifiers only.",
+      "type": ["string", "null"],
+      "pattern": "^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+    },
+    "resume": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "description": "Human decision that resumes a paused graph (ADR-017, ADR-018). null for a fresh run or a crash-resume. The worker resumes only an interrupt whose waitFor matches kind (USER_CONFIRMATION <-> USER_CONFIRMATION, MANAGER_DECISION <-> MANAGER_APPROVAL, REPORT_DECISION <-> REPORT_APPROVAL)",
+      "required": ["kind", "approvalId", "decision"],
+      "properties": {
+        "kind": {
+          "enum": ["USER_CONFIRMATION", "MANAGER_DECISION", "REPORT_DECISION"]
+        },
+        "approvalId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "job_confirmations.id (USER_CONFIRMATION) or approval_requests.id (MANAGER_DECISION, REPORT_DECISION)"
+        },
+        "decision": {
+          "enum": ["CONFIRMED", "APPROVED", "REJECTED"]
+        },
+        "idempotencyKey": {
+          "type": ["string", "null"],
+          "format": "uuid",
+          "description": "USER_CONFIRMATION: the key the employee confirmed with; REPORT_DECISION (APPROVED): the publication key Spring generated with the decision. The finalize call must present it (SUBMIT_LEAVE / FINALIZE_REPORT controlled actions)"
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["intent", "message"],
+      "properties": {
+        "intent": {
+          "enum": [
+            "LEAVE_BALANCE",
+            "LEAVE_APPLICATION",
+            "LEAVE_STATUS",
+            "REPORT_GENERATION",
+            "REPORT_STATUS"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "conversationId": {
+          "type": ["string", "null"],
+          "format": "uuid"
+        },
+        "reportParameters": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "reportId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "template": {
+              "const": "HR_MONTHLY"
+            },
+            "period": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+            },
+            "departmentId": {
+              "type": ["string", "null"],
+              "format": "uuid"
+            }
+          },
+          "description": "Set by Spring for report jobs created through POST /api/v1/reports or the n8n monthly schedule (M6): the report row already exists and the graph uses these parameters verbatim. null for chat requests (the supervisor extracts the period from the message)",
+          "required": ["reportId", "template", "period", "departmentId"]
+        },
+        "followUp": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["previousIntent", "year"],
+          "properties": {
+            "previousIntent": {
+              "const": "LEAVE_BALANCE"
+            },
+            "year": {
+              "type": "integer",
+              "minimum": 2020,
+              "maximum": 2100
+            }
+          },
+          "description": "M8 (M01): set by Spring only when the job continues a conversation whose latest completed HR answer was a leave balance of this actor; enums and the year only, never balance figures. The agent re-reads the balance through MCP, so a follow-up can never reuse stale or another user's numbers"
+        }
+      }
+    },
+    "scopes": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "mcp:tools",
+          "hr:read",
+          "leave:draft",
+          "knowledge:read",
+          "report:read",
+          "report:draft"
+        ]
+      },
+      "description": "Scopes granted to the delegation token (by job type, plus leave:draft for LEAVE_APPLICATION and report:draft for REPORT_GENERATION jobs only); informational for the worker, enforced by the MCP server"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["businessDate", "timezone"],
+      "properties": {
+        "businessDate": {
+          "type": "string",
+          "format": "date",
+          "description": "Tenant business date (demo clock aware); used to resolve 'this year'"
+        },
+        "timezone": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    }
+  },
+  "$defs": {
+    "suspendRequest": {
+      "description": "POST /internal/v1/jobs/{jobId}/suspend (ADR-017): the graph hit a HITL interrupt. Fenced like /complete; result is an AgentResult with a WAITING status",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "leaseToken",
+        "executionVersion",
+        "waitFor",
+        "resourceId",
+        "result"
+      ],
+      "properties": {
+        "leaseToken": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "executionVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "waitFor": {
+          "enum": ["USER_CONFIRMATION", "MANAGER_APPROVAL", "REPORT_APPROVAL"]
+        },
+        "resourceId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The draft (USER_CONFIRMATION), the submitted leave request (MANAGER_APPROVAL) or the report (REPORT_APPROVAL)"
+        },
+        "result": {
+          "$ref": "agent-result.schema.json"
+        }
+      }
+    },
+    "finalizeLeaveRequest": {
+      "description": "POST /internal/v1/jobs/{jobId}/finalize/leave - controlled action SUBMIT_LEAVE (mcp-tools.json controlledActions); never an MCP tool",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "leaseToken",
+        "executionVersion",
+        "draftId",
+        "approvalId",
+        "idempotencyKey"
+      ],
+      "properties": {
+        "leaseToken": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "executionVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "draftId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "approvalId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "The employee's confirmation (job_confirmations.id)"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "finalizeLeaveResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requestId", "status", "workingDays", "violations"],
+      "properties": {
+        "requestId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "enum": ["PENDING_APPROVAL", "APPROVED", "REJECTED", "CANCELLED"],
+          "description": "The current business state of the request. A first call submits the confirmed draft (PENDING_APPROVAL); a replay (replayed=true) reports the state now - the manager may have decided meanwhile. CANCELLED = the rules no longer passed at submission time (nothing was reserved) or the request was cancelled afterwards"
+        },
+        "approvalId": {
+          "type": ["string", "null"],
+          "format": "uuid"
+        },
+        "workingDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 366
+        },
+        "replayed": {
+          "type": "boolean"
+        },
+        "violations": {
+          "type": "array",
+          "maxItems": 11,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z_]{3,40}$"
+          }
+        }
+      }
+    },
+    "finalizeReportRequest": {
+      "description": "POST /internal/v1/jobs/{jobId}/finalize/report - controlled action FINALIZE_REPORT (mcp-tools.json controlledActions); never an MCP tool. Publishes the version an independent approver APPROVED",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "leaseToken",
+        "executionVersion",
+        "reportId",
+        "approvalId",
+        "idempotencyKey"
+      ],
+      "properties": {
+        "leaseToken": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "executionVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reportId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "approvalId": {
+          "type": "string",
+          "format": "uuid",
+          "description": "approval_requests.id of the APPROVED decision"
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "finalizeReportResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reportId", "reportVersion", "status"],
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "reportVersion": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "const": "PUBLISHED"
+        },
+        "replayed": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,35 @@
+# Profile for automated tests. PostgreSQL / Qdrant come from Testcontainers (TestcontainersConfiguration);
+# secrets and demo passwords are generated per JVM by TestSecrets. No real cloud model is ever configured here.
+spring:
+  ai:
+    openai:
+      api-key: not-configured
+logging:
+  level:
+    com.peoplemind: INFO
+peoplemind:
+  # the synthetic demo dataset is loaded so business rules are tested on the same data as the demo
+  demo-mode: true
+  demo-clock-date: 2026-11-24
+  seed:
+    enabled: true
+    data-path: ../data
+  security:
+    # nothing is trusted as a proxy in tests (X-Forwarded-For spoofing is tested explicitly)
+    trusted-proxy-hosts: ""
+    # every IT logs in from 127.0.0.1; the per-IP aggregate limit is covered by LoginRateLimiterTest
+    login-attempts-per-ip-per-minute: 10000
+  ai:
+    cloud-enabled: false
+  # tests drive the outbox explicitly (OutboxDispatcher.dispatchOnce) against the TEST-ONLY FakeN8n webhook server
+  outbox:
+    enabled: false
+    request-timeout-ms: 5000
+  # tests drive ingestion explicitly (IngestionWorker.drain) so results do not depend on scheduler timing
+  ingestion:
+    enabled: false
+  conversation:
+    purge-ms: 86400000
+  # the retrieval-ranking probe is exercised by AdvancedRagIT; its disabled default is covered by EvaluationControllerTest
+  evaluation:
+    api-enabled: true

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.1",
+  "intent": "LEAVE_APPLICATION",
+  "status": "WAITING_USER_CONFIRMATION",
+  "message": "已為你準備年假草稿：2026-11-30 至 2026-12-02，共 3 個工作天；目前可用 12 日，批核後尚餘 9 日。請在畫面上按「確認提交」；在你確認之前，我不會提交申請，亦不會預留任何假期。",
+  "data": {
+    "kind": "LEAVE_DRAFT",
+    "draftId": "0b6f7f53-4f8e-4f43-9d47-4c1a1f2a7a10",
+    "draftVersion": 0,
+    "leaveType": "ANNUAL",
+    "startDate": "2026-11-30",
+    "endDate": "2026-12-02",
+    "workingDays": 3,
+    "availableDaysBefore": 12,
+    "availableDaysAfter": 9
+  },
+  "citations": [],
+  "requiresApproval": true,
+  "warnings": []
+}
+

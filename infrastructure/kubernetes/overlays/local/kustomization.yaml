@@ -1,0 +1,23 @@
+# Local Kind overlay: NodePort for the frontend (kind-config.yaml maps it to 127.0.0.1:3080), the
+# demo dataset archive, and the generated address of the Ollama container outside the cluster.
+# .generated/ is created by scripts/k8s-render.sh and is not committed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: peoplemind
+resources:
+  - ../../base
+  - .generated/ollama-endpoint.yaml
+configMapGenerator:
+  - name: demo-data
+    files: [.generated/demo-data.tar.gz]
+    options:
+      labels: {peoplemind.ai/phase: data, app.kubernetes.io/part-of: peoplemind}
+patches:
+  - target: {kind: Service, name: frontend}
+    patch: |-
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30080

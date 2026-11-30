@@ -1,0 +1,41 @@
+# PeopleMind AI - Kubernetes base. Rendered by scripts/k8s-render.sh with
+# `kubectl kustomize --load-restrictor LoadRestrictionsNone`, because the PostgreSQL init script and the n8n
+# workflows are shared with compose and live outside this directory (single source of truth).
+# Secrets are NOT part of the manifests: scripts/k8s-secrets.sh creates them from the local .env / secrets/.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: peoplemind
+labels:
+  - pairs: {app.kubernetes.io/part-of: peoplemind}
+    includeSelectors: false
+resources:
+  - namespace.yaml
+  - network-policies.yaml
+  - postgres.yaml
+  - qdrant.yaml
+  - ollama-external.yaml
+  - backend-migrate-job.yaml
+  - reranker-model-job.yaml
+  - n8n.yaml
+  - backend.yaml
+  - agent-service.yaml
+  - agent-worker.yaml
+  - frontend.yaml
+generatorOptions:
+  labels: {peoplemind.ai/phase: data}
+configMapGenerator:
+  - name: database-config
+    envs: [config/database.env]
+  - name: backend-config
+    envs: [config/backend.env]
+  - name: agent-config
+    envs: [config/agent.env]
+  - name: n8n-config
+    envs: [config/n8n.env]
+  - name: postgres-init
+    files: [01-init-databases.sql=../../postgres/init-databases.sql]
+  - name: n8n-workflows
+    files:
+      - ../../../n8n/workflows/business-notification.json
+      - ../../../n8n/workflows/leave-submitted.json
+      - ../../../n8n/workflows/monthly-report.json

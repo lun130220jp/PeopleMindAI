@@ -1,0 +1,606 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PeopleMind MCP Tool Contract",
+  "version": "1.2.0",
+  "description": "Spec 4.12. Server: Spring AI MCP STATELESS (streamable HTTP) at /internal/mcp, internal network only. Every call requires a delegation JWT (aud=peoplemind-mcp, <=5 min, bound to job/tenant/actor/scope). Identity is taken from the security context; tool inputs never contain user/tenant/employee identity fields.",
+  "transport": {
+    "type": "streamable-http",
+    "protocol": "STATELESS",
+    "endpoint": "/internal/mcp",
+    "auth": "Bearer delegation token"
+  },
+  "scopes": {
+    "mcp:tools": "Required for every MCP request (Spring Security filter chain)",
+    "hr:read": "HR_AGENT jobs: own leave data, policy and validation (read-only)",
+    "leave:draft": "HR_AGENT jobs created with intent LEAVE_APPLICATION only (M5): prepare_leave_draft. Creates a DRAFT, never submits or reserves",
+    "knowledge:read": "HR_AGENT and REPORT_AGENT jobs: permission-aware knowledge search",
+    "report:read": "REPORT_AGENT jobs (M6): get_department_statistics (immutable metric snapshot in the job owner's report scope) and get_report_status",
+    "report:draft": "REPORT_AGENT jobs created with intent REPORT_GENERATION only (M6): prepare_report_draft. Stores a validated draft version, never approves or publishes"
+  },
+  "executionBinding": "Every delegation token also carries job_id and exv (execution version). Each tools/call re-checks that this execution is still RUNNING with an unexpired lease, that the actor is still enabled, and consumes one unit of the per-run tool budget (12). A token of a finished, cancelled or superseded execution is rejected.",
+  "forbiddenInputFields": [
+    "userId",
+    "tenantId",
+    "actorId",
+    "employeeId",
+    "managerId",
+    "role",
+    "roles",
+    "permission",
+    "permissions",
+    "scope",
+    "scopes",
+    "jobId",
+    "delegationToken"
+  ],
+  "forbiddenTools": [
+    "approve_leave",
+    "approve_report",
+    "submit_leave",
+    "finalize_report",
+    "update_employee"
+  ],
+  "controlledActions": [
+    {
+      "operation": "SUBMIT_LEAVE",
+      "endpoint": "POST /internal/v1/jobs/{jobId}/finalize/leave",
+      "input": ["draftId", "approvalId", "idempotencyKey"],
+      "output": ["requestId", "status"],
+      "note": "Called only by the validated LangGraph finalization node, never exposed as an MCP tool"
+    },
+    {
+      "operation": "FINALIZE_REPORT",
+      "endpoint": "POST /internal/v1/jobs/{jobId}/finalize/report",
+      "input": ["reportId", "approvalId", "idempotencyKey"],
+      "output": ["reportId", "reportVersion", "status"],
+      "note": "Called only by the LangGraph finalization node after an independent HR Manager APPROVED the bound report version (Spring records the decision and hands the idempotency key to the resumed job); publishes that version (PUBLISHED) and queues the PDF export. Never exposed as an MCP tool; the agent cannot approve"
+    }
+  ],
+  "tools": [
+    {
+      "name": "search_knowledge",
+      "category": "READ",
+      "authorization": "Document READ (ACL resolved server-side from delegation identity)",
+      "requiredScope": "knowledge:read",
+      "availableFrom": "M4",
+      "description": "Permission-aware hybrid search over the caller's authorized knowledge. Returns only authorized chunks.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["query"],
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "knowledgeBaseId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "optional filter"
+          },
+          "topK": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "default": 5
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["chunks", "citations", "classification"],
+        "properties": {
+          "chunks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["documentVersionId", "chunkIndex", "text", "score"],
+              "properties": {
+                "documentVersionId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "chunkIndex": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "text": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "sse-event.schema.json#/$defs/citation"
+            }
+          },
+          "classification": {
+            "enum": ["PUBLIC", "INTERNAL", "CONFIDENTIAL", "RESTRICTED"]
+          }
+        }
+      }
+    },
+    {
+      "name": "get_leave_balance",
+      "category": "READ",
+      "authorization": "Own record only",
+      "requiredScope": "hr:read",
+      "availableFrom": "M4",
+      "description": "Annual leave balance of the authenticated employee for a year.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["year"],
+        "properties": {
+          "year": {
+            "type": "integer",
+            "minimum": 2020,
+            "maximum": 2100
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "year",
+          "entitlementDays",
+          "approvedDays",
+          "reservedDays",
+          "availableDays",
+          "balanceVersion"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "entitlementDays": {
+            "type": "number"
+          },
+          "approvedDays": {
+            "type": "number"
+          },
+          "reservedDays": {
+            "type": "number"
+          },
+          "availableDays": {
+            "type": "number"
+          },
+          "balanceVersion": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    {
+      "name": "get_leave_policy",
+      "category": "READ",
+      "authorization": "Policy READ",
+      "requiredScope": "hr:read",
+      "availableFrom": "M4",
+      "description": "Deterministic leave rule facts plus references to the tenant's policy documents.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["leaveType"],
+        "properties": {
+          "leaveType": {
+            "const": "ANNUAL"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["leaveType", "facts", "documentReferences"],
+        "properties": {
+          "leaveType": {
+            "const": "ANNUAL"
+          },
+          "facts": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "minWorkingDays",
+              "maxWorkingDaysPerRequest",
+              "workingDays",
+              "timezone"
+            ],
+            "properties": {
+              "minWorkingDays": {
+                "type": "number"
+              },
+              "maxWorkingDaysPerRequest": {
+                "type": "number"
+              },
+              "workingDays": {
+                "type": "string"
+              },
+              "timezone": {
+                "type": "string"
+              }
+            }
+          },
+          "documentReferences": {
+            "type": "array",
+            "items": {
+              "$ref": "sse-event.schema.json#/$defs/citation"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "get_leave_status",
+      "category": "READ",
+      "authorization": "Owner / assigned manager / HR",
+      "requiredScope": "hr:read",
+      "availableFrom": "M4",
+      "description": "Status of a leave request visible to the caller.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requestId"],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "requestId",
+          "status",
+          "startDate",
+          "endDate",
+          "requestedDays"
+        ],
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "PENDING_APPROVAL",
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED"
+            ]
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "requestedDays": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "get_department_statistics",
+      "category": "READ",
+      "authorization": "Report GENERATE in the job's report scope: tenant scope HR_MANAGER (or the tenant's Report Scheduler), department scope the department's MANAGER or HR_MANAGER",
+      "requiredScope": "report:read",
+      "availableFrom": "M6",
+      "description": "Computes the HR monthly metrics of a period and its previous month by SQL in one consistent database snapshot and stores them as an immutable, checksummed metric snapshot bound to this job. Returns the metrics and the placeholder facts the report writer may cite. A report job only receives the scope and period of its own report.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["period"],
+        "properties": {
+          "period": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "departmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "optional; omitted = whole tenant"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "metricSnapshotId",
+          "checksum",
+          "period",
+          "comparisonPeriod",
+          "scope",
+          "metrics",
+          "facts"
+        ],
+        "properties": {
+          "metricSnapshotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "checksum": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "period": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "comparisonPeriod": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "scope": {
+            "$ref": "report.schema.json#/$defs/scope"
+          },
+          "metrics": {
+            "$ref": "report.schema.json#/$defs/metrics"
+          },
+          "facts": {
+            "type": "array",
+            "maxItems": 400,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["key", "display", "value", "numeric"],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.\\-]{1,80}$"
+                },
+                "display": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "value": {
+                  "type": ["number", "null"]
+                },
+                "numeric": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "get_report_status",
+      "category": "READ",
+      "authorization": "Report READ",
+      "requiredScope": "report:read",
+      "availableFrom": "M6",
+      "description": "Status of a report visible to the job owner (own drafts, assigned approvals, published reports in the caller's scope).",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reportId"],
+        "properties": {
+          "reportId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reportId", "status", "period", "version"],
+        "properties": {
+          "reportId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "report.schema.json#/properties/status"
+          },
+          "period": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Latest report version number (0 = no draft yet)"
+          },
+          "scopeType": {
+            "enum": ["TENANT", "DEPARTMENT"]
+          },
+          "approvalStatus": {
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED",
+              "EXPIRED",
+              null
+            ]
+          },
+          "failureReason": {
+            "type": ["string", "null"],
+            "maxLength": 64
+          }
+        }
+      }
+    },
+    {
+      "name": "validate_leave_request",
+      "category": "VALIDATION",
+      "authorization": "Own record only",
+      "requiredScope": "hr:read",
+      "availableFrom": "M4",
+      "description": "Java computes working days and checks all leave business rules. No state change.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["leaveType", "startDate", "endDate"],
+        "properties": {
+          "leaveType": {
+            "const": "ANNUAL"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["valid", "workingDays", "violations", "balanceVersion"],
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "workingDays": {
+            "type": "number"
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "UNSUPPORTED_LEAVE_TYPE",
+                "INVALID_DATE_RANGE",
+                "PAST_DATE",
+                "CROSS_YEAR_NOT_SUPPORTED",
+                "EXCEEDS_MAX_PER_REQUEST",
+                "NO_WORKING_DAYS",
+                "NO_BALANCE_RECORD",
+                "INSUFFICIENT_BALANCE",
+                "OVERLAPPING_REQUEST",
+                "EMPLOYEE_NOT_ACTIVE",
+                "NO_APPROVER"
+              ]
+            },
+            "description": "Same codes as LeaveRules / POST /hr/leave-requests/validate (M4 aligned the M0 draft list with the M1 implementation)"
+          },
+          "balanceVersion": {
+            "type": ["integer", "null"],
+            "description": "null when no balance record exists for the start year (violation NO_BALANCE_RECORD)"
+          }
+        }
+      }
+    },
+    {
+      "name": "prepare_leave_draft",
+      "category": "DRAFT",
+      "authorization": "Leave CREATE",
+      "requiredScope": "leave:draft",
+      "availableFrom": "M5",
+      "description": "Creates a DRAFT leave request after re-validation. Does not submit or reserve days; requires user confirmation.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["leaveType", "startDate", "endDate"],
+        "properties": {
+          "leaveType": {
+            "const": "ANNUAL"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "outputSchema": {
+        "$ref": "leave-draft.schema.json"
+      }
+    },
+    {
+      "name": "prepare_report_draft",
+      "category": "DRAFT",
+      "authorization": "Report GENERATE; only for the report and metric snapshot of this job",
+      "requiredScope": "report:draft",
+      "availableFrom": "M6",
+      "description": "Validates the report writer's structured summary against the job's metric snapshot (schema, placeholders only - no literal numbers, exact numeric reconciliation of metricReferences, no causal speculation, source references readable by the job owner) and, when valid, stores it as a new immutable report version (status VALIDATING). Never approves or publishes.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reportType", "period", "metricSnapshotId", "summary"],
+        "properties": {
+          "reportType": {
+            "const": "HR_MONTHLY"
+          },
+          "period": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+          },
+          "departmentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "optional; must match the snapshot scope"
+          },
+          "metricSnapshotId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "summary": {
+            "$ref": "report.schema.json#/$defs/summary"
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reportId", "version", "validationResult"],
+        "properties": {
+          "reportId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Stored version number; 0 when the draft was rejected"
+          },
+          "contentHash": {
+            "type": ["string", "null"],
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "validationResult": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["valid", "errors"],
+            "properties": {
+              "valid": {
+                "type": "boolean"
+              },
+              "errors": {
+                "type": "array",
+                "maxItems": 40,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Z_]{3,40}(:[A-Za-z0-9_.\\-]{1,80})?$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+# n8n 2.49.5: Deployment + PVC. Single process (no queue mode). Credentials are encrypted with
+# N8N_ENCRYPTION_KEY from a Secret; workflows WF-01..03 come from n8n/workflows via a ConfigMap and are imported
+# by scripts/init-n8n.sh (PM_RUNTIME=k8s). The editor has no Service exposure outside the cluster: use
+# `kubectl -n peoplemind port-forward deploy/n8n 5678` (binds 127.0.0.1 only).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: n8n-data
+  labels: {app.kubernetes.io/name: n8n, peoplemind.ai/phase: data}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: n8n
+  labels: {app.kubernetes.io/name: n8n, peoplemind.ai/phase: data}
+spec:
+  selector: {app.kubernetes.io/name: n8n}
+  ports:
+    - {name: http, port: 5678, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: n8n
+  labels: {app.kubernetes.io/name: n8n, peoplemind.ai/phase: data}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}           # one process owns the schedule trigger (WF-03) and the RWO volume
+  selector:
+    matchLabels: {app.kubernetes.io/name: n8n}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: n8n}
+    spec:
+      enableServiceLinks: false        # a Service named n8n would otherwise inject N8N_PORT=tcp://...
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000                # "node" user of the n8n image
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:17.12-alpine
+          imagePullPolicy: IfNotPresent
+          # -U: the pod uid has no passwd entry in this image, and without a user libpq cannot even try ("no attempt").
+          # The result is printed every ~30 s so `kubectl logs -c wait-for-postgres` shows why it waits.
+          command:
+            - sh
+            - -c
+            - 'i=0; until out=$(pg_isready -h postgres -p 5432 -U postgres -d postgres -t 3 2>&1); do [ $((i % 15)) -eq 0 ] && echo "$out"; i=$((i + 1)); sleep 2; done; echo "$out"'
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+      containers:
+        - name: n8n
+          image: n8nio/n8n:2.49.5
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 5678}
+          envFrom:
+            - configMapRef: {name: n8n-config}
+          env:
+            - name: DB_POSTGRESDB_DATABASE
+              valueFrom: {configMapKeyRef: {name: database-config, key: N8N_DB_NAME}}
+            - name: DB_POSTGRESDB_USER
+              valueFrom: {configMapKeyRef: {name: database-config, key: N8N_DB_USER}}
+            - name: DB_POSTGRESDB_PASSWORD
+              valueFrom: {secretKeyRef: {name: n8n-credentials, key: DB_POSTGRESDB_PASSWORD}}
+            - name: N8N_ENCRYPTION_KEY
+              valueFrom: {secretKeyRef: {name: n8n-credentials, key: N8N_ENCRYPTION_KEY}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          # /healthz/readiness is 200 only once the database is connected and migrated; /healthz answers as soon as
+          # the HTTP server listens (during migrations, before the REST routes exist: Kind runs, AI log)
+          startupProbe:
+            httpGet: {path: /healthz/readiness, port: http}
+            periodSeconds: 5
+            failureThreshold: 120
+          readinessProbe:
+            httpGet: {path: /healthz/readiness, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests: {cpu: 100m, memory: 384Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          volumeMounts:
+            - {name: data, mountPath: /home/node/.n8n}
+            - {name: workflows, mountPath: /opt/peoplemind/workflows, readOnly: true}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: n8n-data}
+        - name: workflows
+          configMap: {name: n8n-workflows}
